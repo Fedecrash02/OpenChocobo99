@@ -1,0 +1,19 @@
+# Made from the disc of the game: never to be committed
+src/runtime/recompiled_out.cpp
+build/
+dist/
+*.exe
+*.bin
+*.cue
+*.iso
+*.img
+SLUS_*
+
+# Made by the port
+saves/
+logs/
+settings.ini
+launcher.ini
+*.mcr
+*.log
+__pycache__/

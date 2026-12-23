@@ -1,0 +1,105 @@
+# OpenChocobo99
+
+An unofficial native port of *Chocobo Racing* (PlayStation, USA, SLUS-008.44) to Windows.
+The program of the game is translated to C++ from your own disc (static recompilation);
+the hardware of the console is written from scratch around it.
+
+## A Quick Note from the Author
+
+> My whole reason for making this port comes purely from my passion for this game and the ultimate goal of eventually porting its tracks over to *Crash Team Racing*. AI was used throughout the entire process, since I literally have zero coding skills. I really hope someone more knowledgeable than me eventually picks this up, improves it, and puts a bit more of a human touch into it.
+
+---
+
+## AI-Assisted Development Disclosure
+
+This project was **designed, implemented, debugged, and documented through human–AI collaboration**. Transparency about how the codebase was built is a core part of this repository:
+
+| Contributor / Tool | Role in the Project |
+| --- | --- |
+| **Claude** *(Anthropic)* | Primary coding and debugging agent. Executed codebase audits, wrote the C/C++ runtime subsystems (`ps1_gpu.c`, `ps1_gte.c`, `ps1_sio.c`, `ps1_memcard.c`, `ps1_spu.c`, `ps1_xa.c`, `audio_win32.c`, `build.ps1`), diagnosed compiler/recompiler edge cases (`0x80041BF4`, `func_8002DF08`), ran automated headless/Wine regression tests, and produced diagnostic logs and unit tests. |
+| **Gemini** *(Google)* | Technical advisor, prompt architect, and reviewer. Helped structure development milestones, turn diagnostics into targeted engineering briefs, review test reports, plan the roadmap (SFX debugging, 16:9 widescreen, 60 FPS decoupling), and manage clean Git/GitHub Desktop workflows. |
+| **Human Author** (`Fedecrash02`) | Project direction, architectural constraints (hardware fidelity, zero unnecessary external dependencies), real Windows hardware verification (audio, controls, visual inspection, gameplay testing), repository curation, and final approval of every change. |
+
+Every subsystem listed below was validated both through automated tests and real gameplay on Windows.
+
+---
+
+![The launcher](docs/launcher.png)
+
+**No game assets, ROMs, or BIOS files are included.** You must supply your own legal copy of the *Chocobo Racing* (USA, `SLUS-008.44`) disc image as a `.bin` file.
+
+## Features
+
+- 16:9 widescreen view with the HUD anchored to the sides, 60 FPS races and menus
+- OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
+  sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
+- Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)
+- Keyboard, DualShock 4 and DualSense over USB; Memory Card stored as a local file
+- Standalone dark-mode Windows launcher with automatic disc verification and drag & drop
+- All settings can be changed in-game under `OPTIONS > GRAPHICS SET-UP`
+
+## Quick Start (Pre-built Release)
+
+No compilation or extra runtimes required:
+
+1. Download the latest archive from the [**Releases**](https://github.com/Fedecrash02/OpenChocobo99/releases) page and extract it to a folder.
+2. Run **`ChocoboRacingLauncher.exe`**.
+3. Click **Browse...** (or drag and drop directly onto the window) and select your legal *Chocobo Racing (USA)* `.bin` file.
+4. Once verified, click **PLAY**.
+
+No PlayStation BIOS is required. The disc is verified by the MD5 of its program (name and contents of `SLUS_008.44`), the same hash used by RetroAchievements: `dbddd86cda9d33ad59ac62955d1b7871` (this is not the MD5 of the entire `.bin` file).
+
+## Build from Source
+
+If you prefer to generate and compile the port yourself on Windows 10 or 11 (64-bit), you need:
+
+- [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) (`ucrt-x86_64`; tested with
+  20261202), extracted in `C:\llvm-mingw\`
+- [Python 3](https://www.python.org/) and [Git](https://git-scm.com/)
+
+```powershell
+git clone https://github.com/Fedecrash02/OpenChocobo99.git
+cd OpenChocobo99
+python tools\generate.py "D:\Chocobo Racing (USA).bin"
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+.\dist\ChocoboRacingLauncher.exe
+```
+
+`generate.py` only needs to run once: it verifies your disc, downloads and compiles
+[ps1-recomp](https://github.com/PS1Recomp/ps1-recomp) at a pinned commit, and writes
+`src/runtime/recompiled_out.cpp`. That generated file is ignored by Git and must not be
+committed to this repository.
+
+## Controls
+
+| Console | Keyboard | Console | Keyboard |
+|---|---|---|---|
+| D-pad | Arrows | L1 / R1 | Q / E |
+| Cross | Z or Space | L2 / R2 | 1 / 2 |
+| Circle | X | Start | Enter |
+| Square | A | Select | Backspace |
+| Triangle | S | Quit | Esc |
+
+## Source Layout
+
+| Folder | Contents |
+|---|---|
+| `src/runtime` | console hardware (memory, GPU, GTE, SPU, MDEC, CD-ROM, pads, BIOS calls) and enhancements |
+| `src/engine` | Windows windowing, OpenGL renderer, audio, and input |
+| `src/launcher` | standalone Win32 launcher |
+| `tools` | `generate.py` and the hook definitions (`hooks.txt`) |
+
+To modify the translated code locally, edit your `recompiled_out.cpp` and run
+`python tools\generate.py <disc> --save-hooks`: `hooks.txt` records where the changes go
+without including the original game code around them.
+
+## License and Credits
+
+GPL-3.0, see [LICENSE](LICENSE). `src/runtime/ps1_runtime_macros.h` and part of the
+dispatcher in `tools/hooks.txt` derive from
+[PS1Recomp](https://github.com/PS1Recomp/ps1-recomp), Copyright (C) 2026 Italo Dell Areti,
+GPL-3.0; both were modified for this port.
+
+This is a fan project, not affiliated with or endorsed by Square Enix or Sony. *Chocobo
+Racing* and its characters, the Chocobo of the icon included, belong to Square Enix and
+are not covered by the license above; PlayStation is a trademark of Sony.

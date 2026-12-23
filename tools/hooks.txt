@@ -1,0 +1,272 @@
+# Changes of the port to the code that ps1-recomp generates.
+# Written by generate.py --save-hooks; the format is described in hooks.py.
+
+top_of_file +2 -7
++#include <unordered_set>
++#include "execinfo_stub.h"
++#include "fmt_stub.h"
++#include "ps1_runtime_macros.h"
++#include "ps1_widescreen.h"  // PORT HOOK
++#include "ps1_fps60.h"  // PORT HOOK
++#include "ps1_hw.h"  // PORT HOOK
++#include "ps1_draw_distance.h"  // PORT HOOK
++#include "ps1_graphics_menu.h"  // PORT HOOK
++#include "ps1_unlock.h"  // PORT HOOK
++
++typedef struct recomp_context recomp_context;
+
+top_of_file +12
++
++// Forward declaration for interpreter fallback (defined in mips_interp.c)
++extern "C" void ps1_interp_call(uint8_t* rdram, recomp_context* ctx, uint32_t addr);
+
+func_80012EB8 +34
++    if (ps1_cdrom_is_fast()) ctx->r4 = -1; // PORT HOOK (Fast Loading): no pause of 3 VBlanks after Setmode, the drive is ready at once
+
+func_80013184 +36
++    if (ps1_cdrom_is_fast()) ctx->r4 = -1; // PORT HOOK (Fast Loading): no pause of 3 VBlanks after Setmode, the drive is ready at once
+
+func_80026B88 +132 -1
++@{0:14}ps1_unlock_secrets(@{14:66}); // PORT HOOK (Unlock All)
+
+func_80028A84 +36
++    ctx->r2 += ps1_widescreen_widget(ctx->r18); // PORT HOOK (--widescreen): as in func_80028C20
+
+func_80028C20 +207
++    ctx->r2 += ps1_widescreen_widget(ctx->r17); // PORT HOOK (--widescreen): HUD on the sides of the screen
+
+func_80029C1C +40 -1
++@{0:36}ps1_draw_distance_sprites()@{41:51} // PORT HOOK (draw distance): was 18001
+
+func_80029C1C +75
++    ctx->r4 -= ps1_wide_margin; ctx->r2 += 2 * ps1_wide_margin; // PORT HOOK (--widescreen): horizontal limits of the sprites
+
+func_80029C1C +200 -1
++@{0:47}ps1_draw_distance_depth(@{47:55}); // PORT HOOK (draw distance): was r7
+
+func_80029C1C +205
++    ctx->r2 = ps1_widescreen_sprite_begin(ctx->r2, ctx->r16, ctx->r7, ctx->r18); // PORT HOOK (--widescreen, draw distance): 'visible' flag as in 4:3
+
+func_80029C1C +211
++    ps1_widescreen_sprite_end(ctx->r18); // PORT HOOK (--widescreen)
+
+func_80029C1C +256
++    ps1_gpu_sprite_begin(); // PORT HOOK (Texture Filter)
+
+func_80029C1C +257
++    ps1_gpu_sprite_end(); // PORT HOOK (Texture Filter)
+
+func_8002B390 +64
++    ps1_gpu_sprite_begin(); // PORT HOOK (Texture Filter)
+
+func_8002B390 +65
++    ps1_gpu_sprite_end(); // PORT HOOK (Texture Filter)
+
+func_80030294 +268
++    ps1_fps60_before_draw(rdram, ctx); // PORT HOOK (--60fps)
++    ps1_draw_distance_frame(MEM_READ32(ctx, 0x8007AF8C) & 1); // PORT HOOK (draw distance)
++    ps1_gpu_sprites_clear(false); // PORT HOOK (Texture Filter)
+
+func_80030294 +353
++    ps1_fps60_after_draw(rdram, ctx); // PORT HOOK (--60fps): draws the image halfway to this step
+
+func_800334C0 +1
++    ps1_widescreen_layout(ctx->r4, ctx->r5); // PORT HOOK (--widescreen): which widgets are the HUD
+
+func_8003A058 +39
++    ctx->r2 += ps1_wide_margin; ctx->r4 += 2 * ps1_wide_margin; // PORT HOOK (--widescreen): visible range of the clouds
+
+func_8003B458 +54 -1
++@{0:14}ps1_unlock_secrets(@{14:62}); // PORT HOOK (Unlock All)
+
+func_8003B458 +67 -1
++@{0:14}ps1_unlock_secrets(@{14:62}); // PORT HOOK (Unlock All)
+
+func_8003BE50 +39 -1
++    if (!ps1_graphics_menu(rdram, @{44:56})) // PORT HOOK (Graphics Set-up): OPTIONS and the screen that it opens
++    {@{3:71} }
+
+func_8003DF98 +77
++    ps1_draw_distance_shrink(ctx->cop2c); // PORT HOOK (draw distance): depth within the ordering table
+
+func_8003DF98 +78
++    ps1_draw_distance_restore(ctx->cop2c); // PORT HOOK (draw distance)
+
+func_8003E108 +58
++    ps1_draw_distance_center(ctx->r29 + 16, &ctx->cop2d[25]); // PORT HOOK (draw distance): values that do not saturate
+
+func_8003E108 +161
++    ps1_draw_distance_test(ctx->r29 + 48, ctx->r29 + 64); // PORT HOOK (draw distance)
+
+func_8003E108 +192
++    ps1_draw_distance_begin(); // PORT HOOK (draw distance)
+
+func_8003E108 +193
++    ps1_draw_distance_end(); // PORT HOOK (draw distance)
+
+func_8003E108 +238
++    ctx->r21 = ps1_widescreen_sectors(ctx->r21); // PORT HOOK (--widescreen): map sectors in view
++    ctx->r21 = ps1_draw_distance_sectors(ctx->r21, ctx->r22); // PORT HOOK (draw distance): and all the others
+
+func_8003E108 +239
++    ps1_draw_distance_sector(ctx->r21); // PORT HOOK (draw distance)
+
+func_8003E108 +279
++    ps1_draw_distance_center(ctx->r29 + 16, &ctx->cop2d[25]); // PORT HOOK (draw distance): values that do not saturate
+
+func_8003E108 +284
++    ps1_draw_distance_center(ctx->r29 + 16, &ctx->cop2c[5]); // PORT HOOK (draw distance): values that do not saturate
+
+func_8003E108 +384
++    ps1_draw_distance_test(ctx->r29 + 80, ctx->r29 + 96); // PORT HOOK (draw distance)
+
+func_8003E108 +435
++    ps1_draw_distance_begin(); // PORT HOOK (draw distance)
++    ps1_draw_distance_shrink(ctx->cop2c); // PORT HOOK (draw distance): depth within the ordering table
+
+func_8003E108 +436
++    ps1_draw_distance_restore(ctx->cop2c); // PORT HOOK (draw distance)
++    ps1_draw_distance_end(); // PORT HOOK (draw distance)
+
+func_8003F0C8 +76
++    ps1_widescreen_clip_window(); // PORT HOOK (--widescreen): 3D clip window and frustum
+
+func_80041BF4 +1 -269
++    ps1_interp_call(rdram, ctx, 0x80041BF4u);
+
+func_80055298 +4 -1
++@{0:45}dma4_c@{58:65}_set")
+
+func_80055F68 +1 -1
++@{0:19}dma4_c@{32:39}_set@{39:47}
+
+recomp_dispatch +15
++
++    if (addr == 0x8004BD04u) { func_8004BD04(rdram, ctx); return; }
+
+recomp_dispatch +27
++        // Route to HLE handlers based on function number in ctx->r[9] instead of
++        // calling empty C++ stubs. The game calls these with specific fn numbers
++        // in r9 (e.g., 0xA0 with fn=0x44, 0xB0 with fn=0x4A/0x4B/0x56/0x57, 0xC0 with fn=0x02/0x03).
+
+recomp_dispatch +28 -3
++            if (phys == 0xA0) {
++                switch (ctx->r[9]) {
++                    case 0x44: /* EnterCriticalSection */;
++                        ctx->r[2] = 0;
++                        return;
++                    case 0xAB: psyq_dispatch("libapi__card_info", ctx); return;
++                    case 0xAC: psyq_dispatch("libapi__card_load", ctx); return;
++                    default:
++                        ctx->r[2] = 0;
++                        return;
++                }
++            }
++            if (phys == 0xB0) {
++                switch (ctx->r[9]) {
++                    case 0x42: psyq_dispatch("libapi_firstfile", ctx); return;
++                    case 0x45: psyq_dispatch("libapi_erase", ctx); return;
++                    case 0x4E: psyq_dispatch("libapi__card_write", ctx); return;
++                    case 0x4F: psyq_dispatch("libapi__card_read", ctx); return;
++                    case 0x5C: psyq_dispatch("libapi__card_status", ctx); return;
++                    case 0x4A: /* func 0x4A */;
++                        ctx->r[2] = 0;
++                        return;
++                    case 0x4B: /* func 0x4B */;
++                        ctx->r[2] = 0;
++                        return;
++                    case 0x56: /* GetC0Table */;
++                        if (rdram) {
++                            *(uint32_t*)(rdram + 0x0000D000 + 24) = 0x8000D400u;
++                        }
++                        ctx->r[2] = 0x8000D000u;
++                        return;
++                    case 0x57: /* GetB0Table */;
++                        ctx->r[2] = 0x8000D200u;
++                        return;
++                    default:
++                        ctx->r[2] = 0;
++                        return;
++                }
++            }
++            if (phys == 0xC0) {
++                switch (ctx->r[9]) {
++                    case 0x02:
++                        psyq_dispatch("libapi_SysEnqIntRP", ctx);
++                        return;
++                    case 0x03:
++                        psyq_dispatch("libapi_SysDeqIntRP", ctx);
++                        return;
++                    default:
++                        ctx->r[2] = 0;
++                        return;
++                }
++            }
+
+recomp_dispatch +33 -1
++        // 5. BIOS table sentinel dispatch (B0:xx / C0:xx)
+
+recomp_dispatch +49
++            }
+
+recomp_dispatch +50 -1
+
+recomp_dispatch +61
++    // 6b. Interpreter fallback for RAM targets without recompiled code
++    if (phys >= 0x00010000u && phys < 0x00200000u) {
++        static uint32_t s_interp_log_count = 0;
++        static std::unordered_set<uint32_t> s_interp_logged;
++        if (s_interp_logged.insert(addr).second && s_interp_log_count < 20) {
++            fmt::print("[INTERP] Entering 0x%08X\n", addr);
++            s_interp_log_count++;
++        }
++        ps1_interp_call(rdram, ctx, addr);
++        return;
++    }
++
+
+recomp_dispatch +68 -1
++    // ONE-TIME RDRAM DUMP for overlay target investigation
++        static bool s_overlay_dump_done = false;
++        if (!s_overlay_dump_done && phys == 0x0009A92C) {
++            s_overlay_dump_done = true;
++            fmt::print("[OVL-DUMP] First hit of 0x8009A92C: dumping 8 uint32_t words from RDRAM\n");
++            for (int i = 0; i < 8; i++) {
++                uint32_t w = *(uint32_t*)(rdram + 0x0009A92C + i * 4);
++                fmt::print("  word[%d] at phys+0x%X: 0x%08X\n", i, i * 4, w);
++            }
++            fmt::print("[OVL-DUMP] Also dumping 8 uint32_t words from RDRAM at phys 0x00097A68\n");
++            for (int i = 0; i < 8; i++) {
++                uint32_t w = *(uint32_t*)(rdram + 0x00097A68 + i * 4);
++                fmt::print("  word[%d] at phys+0x%X: 0x%08X\n", i, i * 4, w);
++            }
++        }
++
++        static const bool s_permissive = []() {
+
+recomp_dispatch +95 -1
++        fmt::print(stderr, "[DISPATCH] Unknown target: 0x%08X (RA=0x%08X, phys=0x%08X)\n",
+
+recomp_dispatch +98 -1
++        fmt::print(stderr, "[DISPATCH] Unknown target: 0x%08X -- suppressing further logs\n", addr);
+
+recomp_dispatch +101
++        /* PS1 BIOS A/B/C table vectors (0xA0, 0xB0, 0xC0) - intercept as minimal BIOS stub */
++            if ((addr & 0x1FFFFFFF) == 0x000000A0 || (addr & 0x1FFFFFFF) == 0x000000B0 || (addr & 0x1FFFFFFF) == 0x000000C0) {
++            uint32_t tbl = (addr & 0x1FFFFFFF);
++            uint32_t fn = ctx->r[9];
++            fmt::print(stderr, "[BIOS] table=0x%02X fn=0x%02X\n", tbl, fn);
++            if (tbl == 0xB0 && fn == 0x56) {
++                /* GetC0Table: return dummy table at 0x8000D000 with C0Table[6] -> 0x8000D400 */
++                if (rdram) {
++                    *(uint32_t*)(rdram + 0x0000D000 + 24) = 0x8000D400u;
++                }
++                ctx->r[2] = 0x8000D000u;
++            } else if (tbl == 0xB0 && fn == 0x57) {
++                /* GetB0Table: return dummy table at 0x8000D200 */
++                ctx->r[2] = 0x8000D200u;
++            } else {
++                ctx->r[2] = 0;
++            }
++            return; // BIOS stub handled - skip further dispatch
++        }
