@@ -62,10 +62,11 @@ typedef struct {
     uint32_t  pitch;
     int32_t   margin;
     bool      menu;                                     /* wide menu: see draw_menu_quad() */
+    bool      to_bottom;                                /* scene that also fills the rows of PS1_WIDE_BOTTOM */
     int32_t   x1, x2, y2;                               /* clip limits */
     bool      hires;                                    /* on a surface of the hardware renderer */
 } target_t;
-static target_t target = { vram, VRAM_W, 0, false, 0, 0, 0, false };
+static target_t target = { .origin = vram, .pitch = VRAM_W };
 
 static uint16_t wide[PS1_WIDE_W * VRAM_H];              /* --widescreen */
 static uint8_t  wide_row[VRAM_H];                       /* rows drawn as part of a wider picture */
@@ -598,7 +599,7 @@ static void draw_polygon(const uint32_t *w) {
     if (ps1_widescreen_story()) p.flat = true;          /* characters and scenery alike: all are cut-outs of a book */
     if (count == 4 && !p.textured && !target.margin) ps1_widescreen_backdrop(v[0].x, v[1].x);
     if (count == 4 && target.menu) { draw_menu_quad(&p, v); return; }
-    if (target.margin && !p.textured) widen_backdrop(v, count);
+    if ((target.margin || target.to_bottom) && !p.textured) widen_backdrop(v, count);
     if (count == 4) draw_quad(&p, v);
     else if (target.hires) draw_hires(&p, v, 3);
     else draw_triangle(&p, &v[0], &v[1], &v[2]);
@@ -621,7 +622,7 @@ static void draw_rectangle(const uint32_t *w) {
     int32_t width = sizes[(op >> 3) & 3], height = width;
     if (width == 0) { width = (int32_t)(w[n] & 0x3FF); height = (int32_t)((w[n] >> 16) & 0x1FF); }
 
-    if (target.margin && !p.textured && v.x <= 0 && v.x + width >= 320) {   /* backdrop, as above */
+    if ((target.margin || target.to_bottom) && !p.textured && v.x <= 0 && v.x + width >= 320) {   /* backdrop, as above */
         v.x -= ps1_wide_margin;
         width += 2 * ps1_wide_margin;
         height += rows_below(v.y + height);
@@ -721,7 +722,7 @@ static void quick_fill(const uint32_t *p) {
     const uint32_t x = p[1] & 0x3F0, y = (p[1] >> 16) & 0x1FF;
     const uint32_t w = ((p[2] & 0x3FF) + 15) & ~15u, h = (p[2] >> 16) & 0x1FF;
     const bool all = x == 0 && w >= 320;
-    const uint32_t more = all && ps1_widescreen_view() == PS1_VIEW_SCENE ? (uint32_t)rows_below((int32_t)(y + h)) : 0;
+    const uint32_t more = all && ps1_widescreen_to_bottom() ? (uint32_t)rows_below((int32_t)(y + h)) : 0;
     if (hires_enabled() && x < 320) {
         if (!extra_drawing) hires_target(HIRES_MAIN, 0);
         hires_fill(all ? -HIRES_MARGIN : (int32_t)x, (int32_t)y, all ? PS1_WIDE_W : (int32_t)w, (int32_t)(h + more), (uint32_t)rgb15(v));
@@ -733,7 +734,7 @@ static void quick_fill(const uint32_t *p) {
             for (uint32_t i = 0; x == 0 && !target.hires && i < PS1_WIDE_W; i++) extra[extra_next].px[((y + j) & (VRAM_H - 1)) * PS1_WIDE_W + i] = v;
             continue;
         }
-        for (uint32_t i = 0; i < w && j < h; i++) *px(x + i, y + j) = v;         /* ignores mask bits */
+        for (uint32_t i = 0; i < w && (j < h || !ps1_wide_margin); i++) *px(x + i, y + j) = v;         /* ignores mask bits */
         if (all && !hires_enabled() && ps1_widescreen_view() != PS1_VIEW_PLAIN)
             for (uint32_t i = 0; i < PS1_WIDE_W; i++) wide[((y + j) & (VRAM_H - 1)) * PS1_WIDE_W + i] = v;
     }
@@ -788,7 +789,8 @@ static void select_target(bool copy) {
     if (target.x1 == 0) target.x1 -= target.margin;
     if (target.x2 == 319) target.x2 += target.margin;
     target.y2 = (int32_t)((g.area_br >> 10) & 0x1FF);
-    if (target.margin && !target.menu) target.y2 += rows_below(target.y2 + 1);
+    target.to_bottom = (other || !ps1_wide_margin) && ps1_widescreen_to_bottom();
+    if (target.to_bottom) target.y2 += rows_below(target.y2 + 1);
     if (!target.hires) return;
     hires_target(extra_drawing ? HIRES_EXTRA0 + (int)extra_next : HIRES_MAIN, extra_drawing ? clip_y1() / 240 * 240 : 0);
     hires_clip(target.x1, clip_y1(), target.x2, clip_y2());

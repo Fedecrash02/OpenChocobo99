@@ -14,7 +14,8 @@
 extern "C" {
 #endif
 
-/* In the order of the screen, SETTINGS_PER_PAGE at a time. */
+/* In the order of the screen. Up to SETTING_DRAW_DISTANCE they are about the picture, and
+ * can be changed during a race too. */
 typedef enum {
     SETTING_FULLSCREEN, SETTING_ASPECT, SETTING_HUD, SETTING_FPS, SETTING_VSYNC,
     SETTING_SCALE, SETTING_INTEGER, SETTING_SMOOTH, SETTING_CRT, SETTING_COUNTER,
@@ -23,7 +24,6 @@ typedef enum {
     SETTING_UNLOCK,
     SETTING_COUNT
 } setting_t;
-#define SETTINGS_PER_PAGE 10
 
 typedef struct {
     const char *key;                    /* in the file and after --set */

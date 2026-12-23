@@ -568,8 +568,10 @@ void hires_present(int surface, int32_t x, int32_t y, int32_t w, int32_t h, doub
     draw_batch();
     frame_pacer_driver(true);
     const Image* i = &s.image[surface];
-    const float rows = (float)surface_rows(surface), left = (float)(x + HIRES_MARGIN) / SURFACE_W, top = to_pixel(surface, y, y) / (float)i->h;
-    const float width = (float)w / SURFACE_W, height = (float)h / rows;
+    // Whole pixels of the surface: a fraction would soften the picture, or show a row too many
+    const float kx = (float)i->w / SURFACE_W, ky = (float)i->h / (float)surface_rows(surface);
+    const float left = roundf((float)(x + HIRES_MARGIN) * kx) / (float)i->w, top = to_pixel(surface, y, y) / (float)i->h;
+    const float width = roundf((float)w * kx) / (float)i->w, height = roundf((float)h * ky) / (float)i->h;
     int vx, vy, vw, vh;
     const bool whole = gpu_present_area(aspect, (uint32_t)w, s.scale == 1.0f ? (uint32_t)h : 0u, &vx, &vy, &vw, &vh);
     const bool shrink = (float)vh < (float)h * s.scale - 0.5f;

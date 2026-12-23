@@ -30,10 +30,16 @@ func_80026B88 +132 -1
 +@{0:14}ps1_unlock_secrets(@{14:66}); // PORT HOOK (Unlock All)
 
 func_80028A84 +36
-+    ctx->r2 += ps1_widescreen_widget(ctx->r18); // PORT HOOK (--widescreen): as in func_80028C20
++    ctx->r2 += ps1_widescreen_widget_x(ctx->r18); // PORT HOOK (--widescreen): as in func_80028C20
+
+func_80028A84 +40
++    ctx->r2 += ps1_widescreen_widget_y(ctx->r18); // PORT HOOK (--widescreen)
 
 func_80028C20 +207
-+    ctx->r2 += ps1_widescreen_widget(ctx->r17); // PORT HOOK (--widescreen): HUD on the sides of the screen
++    ctx->r2 += ps1_widescreen_widget_x(ctx->r17); // PORT HOOK (--widescreen): HUD on the sides of the screen
+
+func_80028C20 +216
++    ctx->r2 += ps1_widescreen_widget_y(ctx->r17); // PORT HOOK (--widescreen)
 
 func_80029C1C +40 -1
 +@{0:36}ps1_draw_distance_sprites()@{41:51} // PORT HOOK (draw distance): was 18001
@@ -67,8 +73,17 @@ func_80030294 +268
 +    ps1_draw_distance_frame(MEM_READ32(ctx, 0x8007AF8C) & 1); // PORT HOOK (draw distance)
 +    ps1_gpu_sprites_clear(false); // PORT HOOK (Texture Filter)
 
+func_80030294 +316
++    if (ctx->r18 == 0) ps1_pause_menu_draw(rdram, ctx); // PORT HOOK (Graphics Set-up)
+
 func_80030294 +353
 +    ps1_fps60_after_draw(rdram, ctx); // PORT HOOK (--60fps): draws the image halfway to this step
+
+func_80030784 +1
++    ctx->r4 = ps1_pause_menu_pages(ctx->r4, ctx->r31); // PORT HOOK (Graphics Set-up): one more row in the pause
+
+func_80030A6C +547 -1
++    ps1_pause_menu_step(rdram, ctx); // PORT HOOK (Graphics Set-up): was@{26:40}
 
 func_800334C0 +1
 +    ps1_widescreen_layout(ctx->r4, ctx->r5); // PORT HOOK (--widescreen): which widgets are the HUD

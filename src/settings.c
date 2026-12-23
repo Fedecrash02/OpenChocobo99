@@ -66,6 +66,7 @@ void settings_apply(void) {
     ps1_widescreen_format((ps1_format_t)g_value[SETTING_ASPECT]);
     ps1_draw_distance_enable(g_value[SETTING_DRAW_DISTANCE]);
     ps1_widescreen_wide_hud(g_value[SETTING_HUD] == 0);
+    ps1_widescreen_full_height(!g_original);
     ps1_cdrom_fast_loading(g_value[SETTING_FAST_LOADING]);
     ps1_hw_steady_music(!g_original);
     ps1_unlock_enable(g_value[SETTING_UNLOCK]);

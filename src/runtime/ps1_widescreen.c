@@ -6,6 +6,7 @@
 
 int32_t ps1_wide_margin = 0;
 static bool     g_wide_hud = true;
+static bool     g_full_height = false;
 static uint64_t g_last_scene = 0;               /* guest time of the last 3D scene */
 static uint64_t g_last_book = 0;                /* and of the last picture of the book of the story */
 
@@ -16,6 +17,7 @@ double ps1_widescreen_aspect(void) {
     return ps1_wide_margin == PS1_WIDE_MARGIN ? 16.0 / 9.0 : ps1_wide_margin ? 16.0 / 10.0 : 4.0 / 3.0;
 }
 void ps1_widescreen_wide_hud(bool on) { g_wide_hud = on; }
+void ps1_widescreen_full_height(bool on) { g_full_height = on; }
 
 bool ps1_widescreen_story(void) {
     const uint32_t state = ps1_game_state();
@@ -24,9 +26,15 @@ bool ps1_widescreen_story(void) {
 
 /* A 3D scene sets up its clip window every frame; a few VBlanks without one mean
  * that something else is on screen. */
+static bool scene_on_screen(void) { return g_last_scene && ps1_hw_now() - g_last_scene < PS1_CPU_HZ / 10u; }
+
+bool ps1_widescreen_to_bottom(void) {
+    return ps1_wide_margin ? ps1_widescreen_view() == PS1_VIEW_SCENE : g_full_height && scene_on_screen();
+}
+
 ps1_view_t ps1_widescreen_view(void) {
     if (!ps1_wide_margin) return PS1_VIEW_PLAIN;
-    if (g_last_scene && ps1_hw_now() - g_last_scene < PS1_CPU_HZ / 10u) return PS1_VIEW_SCENE;
+    if (scene_on_screen()) return PS1_VIEW_SCENE;
     const uint32_t state = ps1_game_state();
     if (ps1_widescreen_story())
         return g_last_book && ps1_hw_now() - g_last_book < PS1_CPU_HZ / 10u ? PS1_VIEW_SCENE : PS1_VIEW_MENU;
@@ -42,7 +50,7 @@ enum { CLIP_Y2 = 0x1F800284, CLIP_H = 0x1F800294, VIEW_TAN_Y = 0x1F8002A0,
        VIEW_H = 0x1F800298, VIEW_TAN_X = 0x1F80029C };     /* half width / H, 16 bits of fraction */
 
 void ps1_widescreen_clip_window(void) {
-    if (!ps1_wide_margin) return;
+    if (!ps1_wide_margin && !g_full_height) return;
     const uint32_t m = (uint32_t)ps1_wide_margin << 16;
     const uint32_t w = ps1_mem_read32(NULL, CLIP_W) + 2u * m;
     const int32_t h = (int32_t)ps1_mem_read32(NULL, VIEW_H);
@@ -110,19 +118,39 @@ void ps1_widescreen_sprite_end(uint32_t view) {
 }
 
 enum { HUD_WIDGETS = 0x8007B000, HUD_COUNT = 0x46, WIDGET_SIZE = 0x54, WIDGET_X = 0x1C,
-       HUD_ONE_PLAYER = 0x80097E1C, HUD_TWO_PLAYERS = 0x80097E98 };
+       HUD_ONE_PLAYER = 0x80097E1C, HUD_TWO_PLAYERS = 0x80097E98,
+       HUD_GROUPS = 0x8008CE40,                 /* first widget of each group, one after the other */
+       GROUP_ORDER = 5, GROUP_POSITION = 6, GROUP_ORDER_MARK = 7,       /* empty in Time Attack */
+       ORDER_OFF_CENTER = 16, POSITION_TOO_HIGH = 8 };
 static bool g_hud_on = false;                   /* the array holds the HUD */
+static bool g_hud_single = false;               /* for one player */
 
 void ps1_widescreen_layout(uint32_t widgets, uint32_t layout) {
-    if (widgets == ps1_mem_read32(NULL, HUD_WIDGETS))
-        g_hud_on = layout == HUD_ONE_PLAYER || layout == HUD_TWO_PLAYERS;
+    if (widgets == ps1_mem_read32(NULL, HUD_WIDGETS)) {
+        g_hud_single = layout == HUD_ONE_PLAYER;
+        g_hud_on = g_hud_single || layout == HUD_TWO_PLAYERS;
+    }
 }
 
-/* Left: position, gauge, item. Right: times, laps, speed, map. In the middle, and
- * left there: order of the racers, player marks, lap times. */
-int32_t ps1_widescreen_widget(uint32_t widget) {
-    if (!ps1_wide_margin || !g_wide_hud || !g_hud_on) return 0;
-    if (widget - ps1_mem_read32(NULL, HUD_WIDGETS) >= HUD_COUNT * WIDGET_SIZE) return 0;
+static bool in_wide_hud(uint32_t widget) {
+    return ps1_wide_margin && g_wide_hud && g_hud_on && widget - ps1_mem_read32(NULL, HUD_WIDGETS) < HUD_COUNT * WIDGET_SIZE;
+}
+static bool in_group(uint32_t widget, uint32_t group) {
+    return g_hud_single && widget >= ps1_mem_read32(NULL, HUD_GROUPS + group * 4u) && widget < ps1_mem_read32(NULL, HUD_GROUPS + (group + 1u) * 4u);
+}
+
+/* Left: position, gauge, item. Right: times, laps, speed, map. Order of the racers with
+ * the mark of the player: at the centre, which in 4:3 the times leave no room for. Left
+ * where they are: marks of two players, lap times. */
+int32_t ps1_widescreen_widget_x(uint32_t widget) {
+    if (!in_wide_hud(widget)) return 0;
+    if (in_group(widget, GROUP_ORDER) || in_group(widget, GROUP_ORDER_MARK)) return -ORDER_OFF_CENTER * 256;
     const int32_t x = (int32_t)ps1_mem_read32(NULL, widget + WIDGET_X) >> 8;
     return (x < 80 ? -ps1_wide_margin : x >= 232 ? ps1_wide_margin : 0) * 256;
+}
+
+/* The position is 24 rows above the bottom, for old televisions. In 16:10, where nothing is
+ * below the picture, it goes as close to it as to the side: 16. */
+int32_t ps1_widescreen_widget_y(uint32_t widget) {
+    return ps1_wide_margin == PS1_WIDE_MARGIN_16_10 && in_wide_hud(widget) && in_group(widget, GROUP_POSITION) ? POSITION_TOO_HIGH * 256 : 0;
 }

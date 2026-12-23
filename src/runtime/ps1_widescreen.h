@@ -1,7 +1,7 @@
 #ifndef PS1_WIDESCREEN_H
 #define PS1_WIDESCREEN_H
 /* 16:9 or 16:10 races, menus and story (--widescreen). Off by default, and then nothing here has
- * effect.
+ * effect, except ps1_widescreen_full_height().
  *
  * The game keeps its own projection and its 320 pixel wide frame buffers. The
  * races are simply seen through a larger window: the visibility tests of the game
@@ -21,6 +21,10 @@ extern "C" {
 #define PS1_WIDE_MARGIN_16_10 32                /* 384 x 240 */
 #define PS1_WIDE_W      (320 + 2 * PS1_WIDE_MARGIN)
 #define PS1_WIDE_BOTTOM 4                       /* rows that the races leave black under the scene: no television showed them */
+
+/* 3D scenes down to the last row of the picture, in 4:3 too. Off by default. */
+void ps1_widescreen_full_height(bool on);
+bool ps1_widescreen_to_bottom(void);            /* what is being drawn is such a scene */
 
 /* One of the two margins above, or 0: 4:3. */
 extern int32_t ps1_wide_margin;
@@ -65,7 +69,8 @@ void ps1_widescreen_layout(uint32_t widgets, uint32_t layout);
 
 /* func_80028C20 draws a widget: how far to move it, in 1/256 of a pixel. The HUD
  * stays at the same distance from the side of the screen it belongs to. */
-int32_t ps1_widescreen_widget(uint32_t widget);
+int32_t ps1_widescreen_widget_x(uint32_t widget);
+int32_t ps1_widescreen_widget_y(uint32_t widget);
 
 #ifdef __cplusplus
 }

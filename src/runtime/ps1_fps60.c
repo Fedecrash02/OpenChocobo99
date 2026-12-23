@@ -1,5 +1,6 @@
 #include "ps1_fps60.h"
 #include "ps1_draw_distance.h"
+#include "ps1_graphics_menu.h"
 #include "ps1_menu60.h"
 #include "ps1_subpixel.h"
 #include "ps1_hw.h"
@@ -182,6 +183,7 @@ static void draw_views(uint8_t *rdram, recomp_context_t *ctx, uint32_t views) {
         const uint32_t view = VIEWS + i * VIEW_SIZE;
         call(rdram, ctx, FN_SELECT_LAYER, i, 0);
         call(rdram, ctx, FN_SET_CAMERA, view, 0);
+        if (i == 0) ps1_pause_menu_draw(rdram, ctx);
         call(rdram, ctx, FN_DRAW_SPRITES, LIST_MAIN, view);
         if ((rd32(g_now, LIST_EXTRA_ON) & 0xFFu) == 1u) call(rdram, ctx, FN_DRAW_SPRITES, LIST_EXTRA, view);
         const uint32_t racer = g_now->mem[(VIEW_RACER + i * VIEW_RACER_STEP) & 0x1FFFFFu];
