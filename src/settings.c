@@ -63,7 +63,7 @@ void settings_apply(void) {
     static const float SCALE[] = { 1.0f, 2.0f, 4.0f, 0.0f };
     platform_set_fullscreen(g_value[SETTING_FULLSCREEN]);
     ps1_fps60_enable(g_value[SETTING_FPS]);
-    ps1_widescreen_enable(g_value[SETTING_ASPECT]);
+    ps1_widescreen_format((ps1_format_t)g_value[SETTING_ASPECT]);
     ps1_draw_distance_enable(g_value[SETTING_DRAW_DISTANCE]);
     ps1_widescreen_wide_hud(g_value[SETTING_HUD] == 0);
     ps1_cdrom_fast_loading(g_value[SETTING_FAST_LOADING]);

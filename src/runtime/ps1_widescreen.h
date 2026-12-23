@@ -1,6 +1,6 @@
 #ifndef PS1_WIDESCREEN_H
 #define PS1_WIDESCREEN_H
-/* 16:9 races and menus (--widescreen). Off by default, and then nothing here has
+/* 16:9 or 16:10 races, menus and story (--widescreen). Off by default, and then nothing here has
  * effect.
  *
  * The game keeps its own projection and its 320 pixel wide frame buffers. The
@@ -18,19 +18,25 @@ extern "C" {
 #endif
 
 #define PS1_WIDE_MARGIN 53                      /* 320 + 2 * 53 = 426: 16:9 with square 4:3 pixels */
+#define PS1_WIDE_MARGIN_16_10 32                /* 384 x 240 */
 #define PS1_WIDE_W      (320 + 2 * PS1_WIDE_MARGIN)
 #define PS1_WIDE_BOTTOM 4                       /* rows that the races leave black under the scene: no television showed them */
 
-/* PS1_WIDE_MARGIN when enabled, 0 otherwise. */
+/* One of the two margins above, or 0: 4:3. */
 extern int32_t ps1_wide_margin;
 
-void ps1_widescreen_enable(bool on);
+/* In the order of the option "Aspect Ratio". */
+typedef enum { PS1_FORMAT_4_3, PS1_FORMAT_16_9, PS1_FORMAT_16_10 } ps1_format_t;
+void   ps1_widescreen_format(ps1_format_t format);
+double ps1_widescreen_aspect(void);
 void ps1_widescreen_wide_hud(bool on);         /* off: the HUD stays within the 4:3 picture */
 
 /* What is being drawn, as far as the wider picture is concerned: 3D scenes, flat
  * pictures of the menus, or anything else, which stays 4:3 (movies, boot). */
 typedef enum { PS1_VIEW_PLAIN, PS1_VIEW_SCENE, PS1_VIEW_MENU } ps1_view_t;
 ps1_view_t ps1_widescreen_view(void);
+
+bool ps1_widescreen_story(void);                /* the book, or a picture between two chapters */
 
 /* The GPU draws an untextured quad from x1 to x2. The story is a pop-up book in 3D, and
  * behind it the game draws a sky from -1 to 321; its other pictures are flat. */

@@ -61,7 +61,7 @@ typedef struct {
     uint16_t *origin;
     uint32_t  pitch;
     int32_t   margin;
-    bool      menu;                                     /* 16:9 menu: see draw_menu_quad() */
+    bool      menu;                                     /* wide menu: see draw_menu_quad() */
     int32_t   x1, x2, y2;                               /* clip limits */
     bool      hires;                                    /* on a surface of the hardware renderer */
 } target_t;
@@ -421,7 +421,7 @@ static void clip_columns(int32_t x1, int32_t x2) {
     if (target.hires) hires_clip(x1, clip_y1(), x2, clip_y2());
 }
 
-/* --- 16:9: what the wide surface shows beyond the sides of the frame buffer --- */
+/* --- 16:9 and 16:10: what the wide surface shows beyond the sides of the frame buffer --- */
 
 /* Rows to add under what ends at row y (excluded): see PS1_WIDE_BOTTOM. */
 static int32_t rows_below(int32_t y) { return y % 240 == 240 - PS1_WIDE_BOTTOM ? PS1_WIDE_BOTTOM : 0; }
@@ -432,7 +432,7 @@ static void widen_backdrop(vertex_t *v, uint32_t count) {
     if (count != 4) return;
     for (uint32_t i = 0; i < 4; i++) if (v[i].x < -1 || (v[i].x > 0 && v[i].x < 319) || v[i].x > 321) return;
     for (uint32_t i = 0; i < 4; i++) {
-        v[i].x += v[i].x > 0 ? PS1_WIDE_MARGIN : -PS1_WIDE_MARGIN;
+        v[i].x += v[i].x > 0 ? ps1_wide_margin : -ps1_wide_margin;
         v[i].y += rows_below(v[i].y);
     }
 }
@@ -454,7 +454,7 @@ static void end_row(void) {
     }
     for (uint32_t i = 0; i < n; i++) {
         const int32_t x = row.v[i][0].x, step = x < first + 2 * size ? -2 * size : x > last - 2 * size ? 2 * size : 0;
-        for (int32_t to = x + step; step && to >= -PS1_WIDE_MARGIN - size && to <= 320 + PS1_WIDE_MARGIN; to += step) {
+        for (int32_t to = x + step; step && to >= -ps1_wide_margin - size && to <= 320 + ps1_wide_margin; to += step) {
             vertex_t v[4];
             for (uint32_t k = 0; k < 4; k++) { v[k] = row.v[i][k]; v[k].x += to - x; }
             draw_quad(&row.paint[i], v);
@@ -517,7 +517,7 @@ static void draw_soft_side(const paint_t *p, const vertex_t v[4], bool left) {
     for (int32_t y = v[0].y, n = 0; ; y = y + CELL < v[2].y ? y + CELL : v[2].y, n ^= 1) {
         solid[n] = 0;
         for (int32_t i = 0; i <= COLUMNS; i++) {
-            const int32_t d = i * PS1_WIDE_MARGIN / COLUMNS;
+            const int32_t d = i * ps1_wide_margin / COLUMNS;
             solid[n] += soft_color(p, v, left ? v[0].x - d : v[1].x + d, y, &line[n][i]);
         }
         const bool visible = y > v[0].y && solid[0] + solid[1] > COLUMNS;       /* a straight edge between two layers */
@@ -542,8 +542,8 @@ static void draw_menu_quad(const paint_t *p, vertex_t v[4]) {
 
     const bool left = x1 == 0, right = x2 == 319 || x2 == 320;
     if (upright && !p->textured && (left || right)) {
-        if (left) v[0].x = v[2].x = -PS1_WIDE_MARGIN;
-        if (right) v[1].x = v[3].x = 320 + PS1_WIDE_MARGIN;
+        if (left) v[0].x = v[2].x = -ps1_wide_margin;
+        if (right) v[1].x = v[3].x = 320 + ps1_wide_margin;
         draw_quad(p, v);
         return;
     }
@@ -555,7 +555,7 @@ static void draw_menu_quad(const paint_t *p, vertex_t v[4]) {
     for (int i = 0; i < 4; i++) outside |= v[i].x < 0 || v[i].x > 320;
     if (outside) clip_columns(0, 319);
     draw_quad(p, v);
-    if (outside) clip_columns(-PS1_WIDE_MARGIN, 319 + PS1_WIDE_MARGIN);
+    if (outside) clip_columns(-ps1_wide_margin, 319 + ps1_wide_margin);
 }
 
 static void draw_polygon(const uint32_t *w) {
@@ -595,6 +595,7 @@ static void draw_polygon(const uint32_t *w) {
         p.flat = !p.textured || (abs(p.u2 - p.u1 + 1 - w) <= 1 && abs(p.v2 - p.v1 + 1 - h) <= 1);
     }
     if (packet_sprite && v[0].depth <= 0.0f && ps1_widescreen_view() != PS1_VIEW_MENU) p.flat = true;
+    if (ps1_widescreen_story()) p.flat = true;          /* characters and scenery alike: all are cut-outs of a book */
     if (count == 4 && !p.textured && !target.margin) ps1_widescreen_backdrop(v[0].x, v[1].x);
     if (count == 4 && target.menu) { draw_menu_quad(&p, v); return; }
     if (target.margin && !p.textured) widen_backdrop(v, count);
@@ -621,8 +622,8 @@ static void draw_rectangle(const uint32_t *w) {
     if (width == 0) { width = (int32_t)(w[n] & 0x3FF); height = (int32_t)((w[n] >> 16) & 0x1FF); }
 
     if (target.margin && !p.textured && v.x <= 0 && v.x + width >= 320) {   /* backdrop, as above */
-        v.x -= PS1_WIDE_MARGIN;
-        width += 2 * PS1_WIDE_MARGIN;
+        v.x -= ps1_wide_margin;
+        width += 2 * ps1_wide_margin;
         height += rows_below(v.y + height);
     }
 
@@ -747,7 +748,7 @@ static void image_arrived(uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
     if (extra_drawing || x >= 320 || w * h < 64) return;                 /* the game copies 2 pixels onto themselves as a delay */
     const HiresPaint paint = { .textured = true, .raw = true, .copy = true, .bpp = 2, .u2 = 255, .v2 = 255 };
     hires_target(HIRES_MAIN, 0);
-    hires_clip(0, 0, 319, VRAM_H - 1);
+    hires_clip(0, y == 240 || y == 256 ? (int32_t)y : 0, 319, VRAM_H - 1);
     for (uint32_t top = y; top < y + h; top += 256)     /* a texture page at a time */
         for (uint32_t left = x; left < x + w && left < 320; left += 256) {
             const float pw = (float)(x + w - left < 256 ? x + w - left : 256), ph = (float)(y + h - top < 256 ? y + h - top : 256);
@@ -1077,9 +1078,9 @@ static void scan_out(double fps) {
         const bool between = extra_ready && vblanks_shown >= 2;
         if (hires_enabled()) {
             const bool is_wide = ps1_wide_margin && (between ? extra[extra_next ^ 1u].is_wide : wide_row[(sy + h / 2) & (VRAM_H - 1)]);
-            const int32_t m = is_wide ? PS1_WIDE_MARGIN : 0;
+            const int32_t m = is_wide ? ps1_wide_margin : 0;
             hires_present(between ? HIRES_EXTRA0 + (int)(extra_next ^ 1u) : HIRES_MAIN, -m, (int32_t)(between ? extra[extra_next ^ 1u].y : sy),
-                          320 + 2 * m, (int32_t)h, m ? 16.0 / 9.0 : 4.0 / 3.0, fps);
+                          320 + 2 * m, (int32_t)h, m ? ps1_widescreen_aspect() : 4.0 / 3.0, fps);
             return;
         }
         if (between || wide_row[(sy + h / 2) & (VRAM_H - 1)]) {
@@ -1089,7 +1090,7 @@ static void scan_out(double fps) {
                 const uint16_t *row = &(between ? extra[extra_next ^ 1u].px : wide)[((top + y) & (VRAM_H - 1)) * PS1_WIDE_W];
                 for (uint32_t x = 0; x < width; x++) image[y * width + x] = rgb15(row[left + x]);
             }
-            gpu_present_image(image, width, h, ps1_wide_margin ? 16.0 / 9.0 : 4.0 / 3.0, fps);
+            gpu_present_image(image, width, h, ps1_widescreen_aspect(), fps);
             return;
         }
     }

@@ -8,8 +8,8 @@
 
 static const setting_info_t INFO[SETTING_COUNT] = {
     [SETTING_FULLSCREEN]    = { "fullscreen", "Fullscreen", OFF_ON, 0, { "Fill the whole screen,", "without a window." }, false },
-    [SETTING_ASPECT]        = { "aspect_ratio", "Aspect Ratio", { "4:3", "16:9" }, 1, { "4:3: as on the console.", "16:9: a wider view." }, false },
-    [SETTING_HUD]           = { "hud_position", "HUD Position", { "16:9", "4:3" }, 0, { "In 16:9 races: at the sides of the", "screen, or closer to the middle." }, false },
+    [SETTING_ASPECT]        = { "aspect_ratio", "Aspect Ratio", { "4:3", "16:9", "16:10" }, 1, { "4:3: as on the console.", "16:9 and 16:10: a wider view." }, false },
+    [SETTING_HUD]           = { "hud_position", "HUD Position", { "16:9", "4:3" }, 0, { "In wide races: at the sides of the", "screen, or closer to the middle." }, false },
     [SETTING_FPS]           = { "fps", "FPS", { "30", "60" }, 1, { "30: as on the console.", "60: smoother races and menus." }, false },
     [SETTING_VSYNC]         = { "vsync", "VSync / Frame Pacer", { "Auto", "On", "Off" }, 0, { "Auto: for 60, 120, 240 Hz.", "On: for 144, 165 Hz or variable." }, false },
     [SETTING_SCALE]         = { "render_scale", "Render Scale", { "Original", "2x", "4x", "Native" }, 3, { "Resolution of the picture.", "Native: that of the window." }, true },

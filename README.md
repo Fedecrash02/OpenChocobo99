@@ -30,7 +30,7 @@ Every subsystem listed below was validated both through automated tests and real
 
 ## Features
 
-- 16:9 widescreen view with the HUD anchored to the sides, 60 FPS races and menus
+- 16:9 and 16:10 widescreen races, menus and story, with the HUD anchored to the sides; 60 FPS races and menus
 - OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
   sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
 - Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)

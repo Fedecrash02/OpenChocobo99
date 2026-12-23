@@ -9,8 +9,18 @@ static bool     g_wide_hud = true;
 static uint64_t g_last_scene = 0;               /* guest time of the last 3D scene */
 static uint64_t g_last_book = 0;                /* and of the last picture of the book of the story */
 
-void ps1_widescreen_enable(bool on) { ps1_wide_margin = on ? PS1_WIDE_MARGIN : 0; }
+void ps1_widescreen_format(ps1_format_t format) {
+    ps1_wide_margin = format == PS1_FORMAT_16_9 ? PS1_WIDE_MARGIN : format == PS1_FORMAT_16_10 ? PS1_WIDE_MARGIN_16_10 : 0;
+}
+double ps1_widescreen_aspect(void) {
+    return ps1_wide_margin == PS1_WIDE_MARGIN ? 16.0 / 9.0 : ps1_wide_margin ? 16.0 / 10.0 : 4.0 / 3.0;
+}
 void ps1_widescreen_wide_hud(bool on) { g_wide_hud = on; }
+
+bool ps1_widescreen_story(void) {
+    const uint32_t state = ps1_game_state();
+    return state == GAME_STATE_STORY || state == GAME_STATE_STORY_END;
+}
 
 /* A 3D scene sets up its clip window every frame; a few VBlanks without one mean
  * that something else is on screen. */
@@ -18,7 +28,7 @@ ps1_view_t ps1_widescreen_view(void) {
     if (!ps1_wide_margin) return PS1_VIEW_PLAIN;
     if (g_last_scene && ps1_hw_now() - g_last_scene < PS1_CPU_HZ / 10u) return PS1_VIEW_SCENE;
     const uint32_t state = ps1_game_state();
-    if (state == GAME_STATE_STORY || state == GAME_STATE_STORY_END)
+    if (ps1_widescreen_story())
         return g_last_book && ps1_hw_now() - g_last_book < PS1_CPU_HZ / 10u ? PS1_VIEW_SCENE : PS1_VIEW_MENU;
     return state == GAME_STATE_MENU || state == GAME_STATE_PICTURE || state == GAME_STATE_PICTURE_END
          ? PS1_VIEW_MENU : PS1_VIEW_PLAIN;

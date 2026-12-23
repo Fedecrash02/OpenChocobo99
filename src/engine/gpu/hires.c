@@ -251,6 +251,15 @@ static struct {
 
 static int surface_rows(int surface) { return surface == HIRES_MAIN ? VRAM_H : 256; }
 
+// Row of a surface, in pixels, where row y of VRAM is. The game draws one image at row 0
+// and the next at 240 or, in the story, at 256: whatever the scale, each starts at a
+// whole pixel, or the picture would shake while they alternate.
+static float to_pixel(int surface, int first, int y) {
+    const float k = (float)s.image[surface].h / (float)surface_rows(surface);
+    const int frame = first >= 256 && surface == HIRES_MAIN && first < 360 ? 256 : first >= 240 ? 240 : 0;
+    return roundf((float)(frame - s.top[surface]) * k) + (float)(y - frame) * k;
+}
+
 static void set_filter(GLint filter) {
     gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
     gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
@@ -425,11 +434,8 @@ bool hires_enabled(void) { return s.on; }
 static bool is_empty(Rect r) { return r.x1 >= r.x2 || r.y1 >= r.y2; }
 
 static void set_scissor(Rect r) {
-    const Image* i = &s.image[s.target];
-    const int top = s.top[s.target];
     const int x1 = (int)lroundf((float)(r.x1 + HIRES_MARGIN) * s.scale), x2 = (int)lroundf((float)(r.x2 + HIRES_MARGIN) * s.scale);
-    const int y1 = (int)lroundf((float)(r.y1 - top) * s.scale), y2 = (int)lroundf((float)(r.y2 - top) * s.scale);
-    (void)i;
+    const int y1 = (int)lroundf(to_pixel(s.target, r.y1, r.y1)), y2 = (int)lroundf(to_pixel(s.target, r.y1, r.y2));
     gl.Enable(GL_SCISSOR_TEST);
     gl.Scissor(x1, y1, x2 > x1 ? x2 - x1 : 0, y2 > y1 ? y2 - y1 : 0);
 }
@@ -442,7 +448,8 @@ static void draw_batch(void) {
     gl.Viewport(0, 0, i->w, i->h);
     set_scissor(s.clip);
     gl.UseProgram(s.draw);
-    gl.Uniform4f(s.u_view, -HIRES_MARGIN, (float)s.top[s.target], 2.0f / SURFACE_W, 2.0f / (float)surface_rows(s.target));
+    const float top = -to_pixel(s.target, s.clip.y1, 0) * (float)surface_rows(s.target) / (float)i->h;     // the row at pixel 0
+    gl.Uniform4f(s.u_view, -HIRES_MARGIN, top, 2.0f / SURFACE_W, 2.0f / (float)surface_rows(s.target));
     gl.Uniform2f(s.u_scale, (float)i->w / SURFACE_W, (float)i->h / (float)surface_rows(s.target));
     gl.Uniform1i(s.u_anisotropy, s.config.anisotropy);
     gl.Uniform1i(s.u_bilinear, s.config.bilinear);
@@ -561,7 +568,7 @@ void hires_present(int surface, int32_t x, int32_t y, int32_t w, int32_t h, doub
     draw_batch();
     frame_pacer_driver(true);
     const Image* i = &s.image[surface];
-    const float rows = (float)surface_rows(surface), left = (float)(x + HIRES_MARGIN) / SURFACE_W, top = (float)(y - s.top[surface]) / rows;
+    const float rows = (float)surface_rows(surface), left = (float)(x + HIRES_MARGIN) / SURFACE_W, top = to_pixel(surface, y, y) / (float)i->h;
     const float width = (float)w / SURFACE_W, height = (float)h / rows;
     int vx, vy, vw, vh;
     const bool whole = gpu_present_area(aspect, (uint32_t)w, s.scale == 1.0f ? (uint32_t)h : 0u, &vx, &vy, &vw, &vh);

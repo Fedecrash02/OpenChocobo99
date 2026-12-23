@@ -34,12 +34,12 @@ static const Box FIELD    = { 36, 118, 396, 32 };
 static const Box DOT      = { 38, 164, 9, 9 };
 static const Box PROGRESS = { 36, 211, 488, 3 };
 
-typedef struct { setting_t setting; const wchar_t *label; int label_x; Box box; bool best_first; } Segments;
+typedef struct { setting_t setting; const wchar_t *label; int label_x; Box box; const char *order; } Segments;
 static const Segments SEGMENTS[] = {
-    { SETTING_ASPECT, L"Aspect Ratio", 36,  { 132, 242, 140, 30 }, true },
-    { SETTING_FPS,    L"FPS",          300, { 384, 242, 140, 30 }, true },
-    { SETTING_SCALE,  L"Render Scale", 36,  { 132, 278, 392, 30 }, true },
-    { SETTING_UNLOCK, L"Unlock All",   36,  { 132, 314, 140, 30 }, false },
+    { SETTING_ASPECT, L"Aspect Ratio", 36,  { 132, 242, 140, 30 }, "120" },
+    { SETTING_FPS,    L"FPS",          300, { 384, 242, 140, 30 }, "10" },
+    { SETTING_SCALE,  L"Render Scale", 36,  { 132, 278, 392, 30 }, "3210" },
+    { SETTING_UNLOCK, L"Unlock All",   36,  { 132, 314, 140, 30 }, "01" },
 };
 static const Box FULLSCREEN = { 297, 314, 108, 30 };
 
@@ -276,7 +276,7 @@ static void create_controls(void) {
         const int n = setting_values(g->setting), w = (g->box.w - 4) / n;
         add_text(g->label, SS_CENTERIMAGE, ID_LABEL, (Box){ g->label_x, g->box.y, 92, g->box.h }, FONT_TEXT);
         for (int k = 0; k < n; k++) {
-            const int v = g->best_first ? n - 1 - k : k;
+            const int v = g->order[k] - '0';                 /* the best value first */
             wchar_t text[16];
             swprintf(text, ARRAYSIZE(text), L"%hs", setting_info(g->setting)->value[v]);
             add(L"BUTTON", text, BS_AUTORADIOBUTTON | BS_PUSHLIKE | (k ? 0 : WS_GROUP | WS_TABSTOP), option_id(g->setting, v),
