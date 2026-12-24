@@ -2,6 +2,7 @@
 #include "ps1_runtime.h"
 #include "ps1_hw.h"
 #include "ps1_subpixel.h"
+#include "ps1_racers.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -72,7 +73,8 @@ static inline __attribute__((always_inline)) int exec_plain(uint8_t* rdram, reco
     const uint32_t sa = (in >> 6) & 31u;
     const uint32_t uimm = in & 0xFFFFu;
     const uint32_t simm = (uint32_t)(int32_t)(int16_t)uimm;
-    const uint32_t ea = r[rs] + simm;
+    uint32_t ea = r[rs] + simm;
+    if (ps1_racers_on && !(r[rs] & 0xFFFFu)) ea = ps1_racers_moved(ea);     /* after a LUI: an absolute address */
 
     switch (in >> 26) {
     case 0x00:
@@ -80,7 +82,10 @@ static inline __attribute__((always_inline)) int exec_plain(uint8_t* rdram, reco
         case 0x00: r[rd] = r[rt] << sa; break;                                  /* SLL */
         case 0x02: r[rd] = r[rt] >> sa; break;                                  /* SRL */
         case 0x03: r[rd] = (uint32_t)((int32_t)r[rt] >> sa); break;             /* SRA */
-        case 0x04: r[rd] = r[rt] << (r[rs] & 31u); break;                       /* SLLV */
+        case 0x04:                                                              /* SLLV */
+            /* A sound carries 4 or 8 << 4 * racer: those of the last two would pass for the players'. */
+            r[rd] = ps1_racers_on && (r[rt] == 4u || r[rt] == 8u) && (r[rs] == 32u || r[rs] == 36u) ? 0x80000000u : r[rt] << (r[rs] & 31u);
+            break;
         case 0x06: r[rd] = r[rt] >> (r[rs] & 31u); break;                       /* SRLV */
         case 0x07: r[rd] = (uint32_t)((int32_t)r[rt] >> (r[rs] & 31u)); break;  /* SRAV */
         case 0x0C:                                                              /* SYSCALL */
@@ -117,7 +122,7 @@ static inline __attribute__((always_inline)) int exec_plain(uint8_t* rdram, reco
         default: return 0;
         }
         break;
-    case 0x08: case 0x09: r[rt] = r[rs] + simm; break;
+    case 0x08: case 0x09: r[rt] = ea; break;
     case 0x0A: r[rt] = (int32_t)r[rs] < (int32_t)simm; break;
     case 0x0B: r[rt] = r[rs] < simm; break;
     case 0x0C: r[rt] = r[rs] & uimm; break;

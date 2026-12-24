@@ -22,6 +22,12 @@ uint32_t ps1_pause_menu_pages(uint32_t menu, uint32_t caller);
 void ps1_pause_menu_step(uint8_t *rdram, void *ctx);
 void ps1_pause_menu_draw(uint8_t *rdram, void *ctx);
 
+/* For other screens of the port: the functions of the game, by address, and its texts. */
+void     ps1_menu_begin(uint8_t *rdram, void *ctx);     /* before the others, at every step */
+uint32_t ps1_menu_call(uint32_t fn, int count, const uint32_t *arguments);
+uint32_t ps1_menu_text(const char *ascii);              /* in the characters of the game; until the next step */
+uint32_t ps1_menu_color(const char *digits);            /* red, green, blue: 0-9, 8 is neutral */
+
 #ifdef __cplusplus
 }
 #endif

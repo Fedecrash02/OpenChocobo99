@@ -1,5 +1,6 @@
 # Made from the disc of the game: never to be committed
 src/runtime/recompiled_out.cpp
+src/runtime/ps1_racers_art.h
 build/
 dist/
 *.exe

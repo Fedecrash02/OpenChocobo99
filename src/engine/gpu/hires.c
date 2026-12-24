@@ -9,7 +9,8 @@
 #include <string.h>
 
 #define VRAM_W 1024
-#define VRAM_H 512
+#define VRAM_H 512                                      // rows with frame buffers
+#define VRAM_ROWS 1024
 #define SURFACE_W (320 + 2 * HIRES_MARGIN)
 #define MAX_VERTICES (3 * 8192)
 #define BUFFER_VERTICES (4 * MAX_VERTICES)              // several batches go through it before it is replaced
@@ -84,13 +85,13 @@ static const char* const DRAW_FS =
     "uniform int u_anisotropy, u_bilinear, u_dither, u_pass;\n"     // pass 1: opaque pixels only, 2: the others only
     "out vec4 o_color; out vec4 o_factor;\n"
     "const int DITHER[16] = int[16](-4,0,-3,1, 2,-2,3,-1, -3,1,-4,0, 3,-1,2,-2);\n"
-    "uint vram(uint x, uint y) { return texelFetch(u_vram, ivec2(x & 1023u, y & 511u), 0).r; }\n"
+    "uint vram(uint x, uint y) { return texelFetch(u_vram, ivec2(x & 1023u, y & 1023u), 0).r; }\n"
     "uint texel(vec2 at) {\n"
     "    ivec2 i = clamp(ivec2(floor(at)), v_bounds.xy, v_bounds.zw) & 255;\n"
     "    uint win = v_paint.z;\n"
     "    uvec2 mask = uvec2(win & 31u, (win >> 5) & 31u) << 3, off = uvec2((win >> 10) & 31u, (win >> 15) & 31u) << 3;\n"
     "    uvec2 t = (uvec2(i) & ~mask) | (off & mask);\n"
-    "    uint px = v_paint.x & 1023u, py = (v_paint.x >> 10) & 511u, bpp = v_paint.x >> 20;\n"
+    "    uint px = v_paint.x & 1023u, py = (v_paint.x >> 10) & 1023u, bpp = v_paint.x >> 20;\n"
     "    uint cx = v_paint.y & 1023u, cy = v_paint.y >> 10;\n"
     "    if (bpp == 0u) return vram(cx + ((vram(px + (t.x >> 2), py + t.y) >> ((t.x & 3u) * 4u)) & 15u), cy);\n"
     "    if (bpp == 1u) return vram(cx + ((vram(px + (t.x >> 1), py + t.y) >> ((t.x & 1u) * 8u)) & 255u), cy);\n"
@@ -341,7 +342,7 @@ static bool start(void) {
 
     gl.GenTextures(1, &s.vram_texture);
     gl.BindTexture(GL_TEXTURE_2D, s.vram_texture);
-    gl.TexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, VRAM_W, VRAM_H, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL);
+    gl.TexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, VRAM_W, VRAM_ROWS, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT, NULL);
     set_filter(GL_NEAREST);
     s.usable = true;
     return true;
@@ -411,7 +412,7 @@ bool hires_enable(const HiresConfig* config) {
     update_size();
     warm_up();
     if (!s.on) {
-        s.dirty = (Rect){ 0, 0, VRAM_W, VRAM_H };
+        s.dirty = (Rect){ 0, 0, VRAM_W, VRAM_ROWS };
         s.vertices = 0;
         s.on = true;
     }
@@ -498,7 +499,7 @@ void hires_vram_changed(const uint16_t* vram, int32_t x, int32_t y, int32_t w, i
     if (!s.on || w <= 0 || h <= 0) return;
     draw_batch();                                       // it uses the pixels of before
     if (x + w > VRAM_W) { x = 0; w = VRAM_W; }          // wraps around
-    if (y + h > VRAM_H) { y = 0; h = VRAM_H; }
+    if (y + h > (y < VRAM_H ? VRAM_H : VRAM_ROWS)) { y = 0; h = VRAM_ROWS; }
     const Rect r = { x, y, x + w, y + h };
     if (is_empty(s.dirty)) { s.dirty = r; return; }
     const Rect u = { r.x1 < s.dirty.x1 ? r.x1 : s.dirty.x1, r.y1 < s.dirty.y1 ? r.y1 : s.dirty.y1,

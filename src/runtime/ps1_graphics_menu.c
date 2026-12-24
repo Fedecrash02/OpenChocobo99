@@ -1,6 +1,7 @@
 #include "ps1_graphics_menu.h"
 #include "ps1_game.h"
 #include "ps1_hw.h"
+#include "ps1_racers.h"
 #include "ps1_unlock.h"
 #include "ps1_runtime.h"
 #include "settings.h"
@@ -169,6 +170,15 @@ static uint32_t pressed(void) {
     return (uint32_t)ps1_mem_read16(NULL, PADS) | ps1_mem_read16(NULL, PADS + PAD_SIZE);
 }
 static void go_to_step(uint32_t step) { ps1_mem_write8(NULL, SCREEN_STEP, (uint8_t)step); }
+
+void ps1_menu_begin(uint8_t *rdram, void *ctx) {
+    g_ram = rdram;
+    g_cpu = ctx;
+    g_text = SCRATCH;
+}
+uint32_t ps1_menu_call(uint32_t fn, int count, const uint32_t *arguments) { return call(fn, count, arguments); }
+uint32_t ps1_menu_text(const char *ascii) { return encode(ascii); }
+uint32_t ps1_menu_color(const char *digits) { return color(digits); }
 
 /* ---------------------------------------------------------------- OPTIONS -- */
 
@@ -422,10 +432,11 @@ static void draw_in_options(void) {
 bool ps1_graphics_menu(uint8_t *rdram, void *context, uint32_t screen) {
     ps1_unlock_menu(screen);
     keep_font();
-    if (screen != FN_OPTIONS) { g_open = false; return false; }
-    g_ram = rdram;
-    g_cpu = context;
-    g_text = SCRATCH;
+    if (screen != FN_OPTIONS) {
+        g_open = false;
+        return ps1_racers_results(rdram, context, screen);
+    }
+    ps1_menu_begin(rdram, context);
     const recomp_context_t saved = *g_cpu;
     const bool all = rd8(MIRROR_UNLOCKED) != 0 || ps1_unlock_enabled();
     g_rows = all ? ROWS_ALL : ROWS_LOCKED;

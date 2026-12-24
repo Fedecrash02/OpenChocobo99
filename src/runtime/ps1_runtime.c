@@ -12,6 +12,7 @@
 static ps1_memory_t *g_memory = NULL;
 recomp_context_t g_ctx;
 static uint8_t *g_rdram = NULL;
+static uint8_t *g_extra_ram = NULL;                     /* PS1_EXTRA_RAM */
 static bool g_runtime_initialized = false;
 static uint32_t g_exe_entry_point = 0x80055118;  // Default, overridden by PS-EXE header
 
@@ -168,13 +169,17 @@ static uint32_t g_dicr = 0;
 /* Decode time of a 16x16 colour macroblock; about 9000 per second. */
 #define CYCLES_PER_MACROBLOCK 3700u
 
+static inline uint8_t *ram_at(uint32_t addr) {
+    const uint32_t p = addr & 0x007FFFFCu;
+    return p >= PS1_EXTRA_RAM ? g_extra_ram + (p - PS1_EXTRA_RAM) : g_rdram + (p & 0x001FFFFCu);
+}
 static inline uint32_t ram_read32(uint32_t addr) {
     uint32_t v;
-    memcpy(&v, g_rdram + (addr & 0x001FFFFCu), 4);
+    memcpy(&v, ram_at(addr), 4);
     return v;
 }
 static inline void ram_write32(uint32_t addr, uint32_t v) {
-    memcpy(g_rdram + (addr & 0x001FFFFCu), &v, 4);
+    memcpy(ram_at(addr), &v, 4);
 }
 
 /* DICR.31 is derived; the CPU interrupt fires on its rising edge. */
@@ -530,6 +535,7 @@ struct ps1_memory {
     uint8_t rdram[2 * 1024 * 1024];      // 2 MB PS1 RAM (KSEG0: 0x00000000-0x001FFFFF)
     uint8_t scratchpad[1024];             // Scratchpad (0x1F800000-0x1F8003FF)
     uint8_t expansion[PS1_EXPANSION_SIZE];
+    uint8_t extra[PS1_EXTRA_RAM_SIZE];
     uint32_t exe_base;                    // Load address of executable (t_addr)
     uint32_t exe_size;                    // Size of code section (t_size)
 };
@@ -680,13 +686,14 @@ static void io_write(uint32_t a, uint32_t val, uint32_t size) {
 }
 
 /* Main RAM is mirrored four times in the first 8 MB of each segment, except where
- * PS1_EXPANSION is. */
+ * PS1_EXPANSION and PS1_EXTRA_RAM are. */
 #define MEM_ACCESS(m, addr) \
     const uint32_t p = ps1_addr_mask(addr); \
     uint8_t *host = NULL; \
     if (p < PS1_EXPANSION) host = (m)->rdram + (p & 0x001FFFFFu); \
     else if (p < PS1_EXPANSION + PS1_EXPANSION_SIZE) host = (m)->expansion + (p - PS1_EXPANSION); \
-    else if (p < 0x00800000u) host = (m)->rdram + (p & 0x001FFFFFu); \
+    else if (p < PS1_EXTRA_RAM) host = (m)->rdram + (p & 0x001FFFFFu); \
+    else if (p < PS1_EXTRA_RAM + PS1_EXTRA_RAM_SIZE) host = (m)->extra + (p - PS1_EXTRA_RAM); \
     else if ((p & ~0x3FFu) == 0x1F800000u) host = (m)->scratchpad + (p & 0x3FFu);
 
 uint8_t ps1_mem_read8(ps1_memory_t *mem, uint32_t addr) {
@@ -935,6 +942,7 @@ bool ps1_runtime_init(void) {
     }
 
     g_rdram = g_memory->rdram;
+    g_extra_ram = g_memory->extra;
     g_ps1_rdram = g_rdram;
 
     /* Initial register state per PS-EXE header:

@@ -111,13 +111,13 @@ static void fill(int x, int y, int w, int h, int window_h, float shade) {
     gl.Clear(GL_COLOR_BUFFER_BIT);
 }
 
-static void draw_counter(int x, int y, int h, int window_h) {
+/* In the corner that the HUD of the races leaves empty: bottom right. */
+static void draw_counter(int right, int bottom, int h, int window_h) {
     double fps, work;
     char text[32];
     frame_pacer_rate(&fps, &work);
     const int n = snprintf(text, sizeof(text), "%.0f FPS  %.1f MS", fps, work), size = h >= 480 ? h / 360 + 1 : 1;
-    x += 3 * size;
-    y += 3 * size;
+    const int x = right - (n * 4 + 2) * size, y = bottom - 8 * size;
     gl.Enable(GL_SCISSOR_TEST);
     fill(x - size, y - size, (n * 4 + 1) * size, 7 * size, window_h, 0.0f);
     for (int i = 0; i < n; i++)
@@ -129,5 +129,5 @@ static void draw_counter(int x, int y, int h, int window_h) {
 void overlay_draw(int x, int y, int w, int h, int window_h) {
     if ((g_scanlines == SCANLINES_OFF && !g_counter) || !load_functions()) return;
     if (g_scanlines != SCANLINES_OFF) draw_scanlines(x, window_h - y - h, w, h);
-    if (g_counter) draw_counter(x, y, h, window_h);
+    if (g_counter) draw_counter(x + w, y + h, h, window_h);
 }

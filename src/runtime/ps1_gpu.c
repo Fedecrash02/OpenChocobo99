@@ -28,7 +28,10 @@ extern void frame_pacer_new_image(void);
 #define VRAM_W 1024u
 #define VRAM_H 512u
 
-static uint16_t vram[VRAM_W * VRAM_H];
+#define VRAM_BANKS 2u
+
+static uint16_t vram[VRAM_W * VRAM_H * VRAM_BANKS];
+static uint32_t last_row = VRAM_H - 1u;                 /* a mask */
 
 typedef enum { GP0_COMMAND, GP0_PARAMS, GP0_POLYLINE, GP0_IMAGE_IN } gp0_state_t;
 
@@ -52,6 +55,7 @@ static struct {
 } g;
 
 const uint16_t *ps1_gpu_vram(void) { return vram; }
+void ps1_gpu_second_bank(bool on) { last_row = (on ? VRAM_BANKS : 1u) * VRAM_H - 1u; }
 bool ps1_gpu_is_pal(void) { return (g.mode >> 3) & 1; }
 
 /* Where primitives are drawn: VRAM or one of the two other surfaces. Coordinates
@@ -87,7 +91,7 @@ static bool copy_enabled(void) {
 }
 
 static inline uint16_t *px(uint32_t x, uint32_t y) {
-    return &vram[(y & (VRAM_H - 1)) * VRAM_W + (x & (VRAM_W - 1))];
+    return &vram[(y & last_row) * VRAM_W + (x & (VRAM_W - 1))];
 }
 
 static inline void put_masked(uint32_t x, uint32_t y, uint16_t v) {
@@ -347,7 +351,7 @@ static void draw_hires(const paint_t *p, const vertex_t *v, int n) {
         scene &= v[i].depth > 0.0f;
     }
     /* A page inside the frame buffers: VRAM changed there without notice. */
-    if (p->textured && p->page_x < 320) hires_vram_changed(vram, (int32_t)p->page_x, (int32_t)p->page_y, 256, 256);
+    if (p->textured && p->page_x < 320 && p->page_y < VRAM_H) hires_vram_changed(vram, (int32_t)p->page_x, (int32_t)p->page_y, 256, 256);
     if (scene) grow(n == 4 ? (HiresVertex *[]){ &h[0], &h[1], &h[3], &h[2] } : (HiresVertex *[]){ &h[0], &h[1], &h[2] }, n);
     if (!too_large(&v[0], &v[1], &v[2])) hires_triangle(&paint, &h[0]);
     if (n == 4 && !too_large(&v[1], &v[2], &v[3])) hires_triangle(&paint, &h[1]);
@@ -400,14 +404,14 @@ static void draw_triangle(const paint_t *p, const vertex_t *v0, const vertex_t *
 
 static void set_page(paint_t *p, uint32_t page) {
     p->page_x = (page & 0xF) * 64;
-    p->page_y = ((page >> 4) & 1) * 256;
+    p->page_y = (((page >> 4) & 1) * 256 + (page & PS1_SECOND_BANK_MODE ? VRAM_H : 0)) & last_row;
     p->blend = (page >> 5) & 3;
     p->depth = (page >> 7) & 3;
 }
 
 static void set_clut(paint_t *p, uint32_t clut) {
     p->clut_x = (clut & 0x3F) * 16;
-    p->clut_y = (clut >> 6) & 0x1FF;
+    p->clut_y = (clut >> 6) & last_row;
 }
 
 static void draw_quad(const paint_t *p, const vertex_t v[4]) {
@@ -559,6 +563,15 @@ static void draw_menu_quad(const paint_t *p, vertex_t v[4]) {
     if (outside) clip_columns(-ps1_wide_margin, 319 + ps1_wide_margin);
 }
 
+/* The far side of a rectangle is not drawn, and its texel can be of another picture: the
+ * console stops at the one of the last pixel, more resolution would show a line of it. */
+static void last_texel(int32_t from, int32_t to, int32_t pixels, int32_t *low, int32_t *high) {
+    if (pixels < 1) return;
+    const int32_t last = (2 * (from * pixels + (to - from) * (pixels - 1)) + pixels) / (2 * pixels);     /* rounded */
+    if (to > from) *high = last;
+    else if (to < from) *low = last;
+}
+
 static void draw_polygon(const uint32_t *w) {
     const uint8_t op = (uint8_t)(w[0] >> 24);
     const uint32_t count = (op & 0x08) ? 4 : 3;
@@ -578,6 +591,7 @@ static void draw_polygon(const uint32_t *w) {
         }
     }
     /* A textured polygon also updates the page bits of the draw mode. */
+    if (last_row >= VRAM_H && p.textured) page = (page & 0x1FF) | (page & PS1_SECOND_BANK_POLYGON ? PS1_SECOND_BANK_MODE : 0);
     if (p.textured) g.draw_mode = (g.draw_mode & ~0x9FFu) | (page & 0x9FF);
     set_page(&p, g.draw_mode);
     p.dither = (g.draw_mode & 0x200) && (p.shaded || (p.textured && !p.raw));
@@ -594,6 +608,10 @@ static void draw_polygon(const uint32_t *w) {
     if (target.hires && count == 4 && v[0].depth <= 0.0f && v[2].x == v[0].x && v[3].x == v[1].x && v[1].y == v[0].y && v[3].y == v[2].y) {
         const int32_t w = abs(v[1].x - v[0].x), h = abs(v[2].y - v[0].y);
         p.flat = !p.textured || (abs(p.u2 - p.u1 + 1 - w) <= 1 && abs(p.v2 - p.v1 + 1 - h) <= 1);
+        if (p.textured && v[2].u == v[0].u && v[1].v == v[0].v) {
+            last_texel(v[0].u, v[1].u, w, &p.u1, &p.u2);
+            last_texel(v[0].v, v[2].v, h, &p.v1, &p.v2);
+        }
     }
     if (packet_sprite && v[0].depth <= 0.0f && ps1_widescreen_view() != PS1_VIEW_MENU) p.flat = true;
     if (ps1_widescreen_story()) p.flat = true;          /* characters and scenery alike: all are cut-outs of a book */
@@ -711,7 +729,7 @@ static uint32_t packet_length(uint8_t op) {
 
 static void set_rect(uint32_t pos, uint32_t size, uint32_t *x, uint32_t *y, uint32_t *w, uint32_t *h) {
     *x = pos & 0x3FF;
-    *y = (pos >> 16) & 0x1FF;
+    *y = (pos >> 16) & last_row;
     *w = ((size - 1) & 0x3FF) + 1;                      /* 0 means 1024 */
     *h = (((size >> 16) - 1) & 0x1FF) + 1;              /* 0 means 512 */
 }
@@ -746,7 +764,7 @@ static void image_arrived(uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
     if (!hires_enabled()) return;
     hires_vram_changed(vram, (int32_t)x, (int32_t)y, (int32_t)w, (int32_t)h);
     extra_uploads |= extra_drawing;
-    if (extra_drawing || x >= 320 || w * h < 64) return;                 /* the game copies 2 pixels onto themselves as a delay */
+    if (extra_drawing || x >= 320 || y >= VRAM_H || w * h < 64) return;                 /* the game copies 2 pixels onto themselves as a delay */
     const HiresPaint paint = { .textured = true, .raw = true, .copy = true, .bpp = 2, .u2 = 255, .v2 = 255 };
     hires_target(HIRES_MAIN, 0);
     hires_clip(0, y == 240 || y == 256 ? (int32_t)y : 0, 319, VRAM_H - 1);
@@ -951,11 +969,11 @@ uint32_t ps1_gpu_gpuread(void) {
 /* ---------------------------------------------------- images between steps -- */
 
 static uint8_t  saved_state[sizeof(g)];
-static uint16_t saved_vram[VRAM_W * VRAM_H];
+static uint16_t saved_vram[VRAM_W * VRAM_H * VRAM_BANKS];
 
 void ps1_gpu_extra_begin(void) {
     memcpy(saved_state, &g, sizeof(g));
-    memcpy(saved_vram, vram, sizeof(vram));
+    memcpy(saved_vram, vram, (last_row + 1u) * VRAM_W * sizeof(vram[0]));
     extra_drawing = true;
     row.count = 0;
     g.state = GP0_COMMAND;
@@ -967,8 +985,8 @@ void ps1_gpu_extra_end(void) {
     extra[extra_next].is_wide = target.margin != 0;
     extra_drawing = false;
     memcpy(&g, saved_state, sizeof(g));
-    memcpy(vram, saved_vram, sizeof(vram));
-    if (extra_uploads) hires_vram_changed(vram, 0, 0, VRAM_W, VRAM_H);
+    memcpy(vram, saved_vram, (last_row + 1u) * VRAM_W * sizeof(vram[0]));
+    if (extra_uploads) hires_vram_changed(vram, 0, 0, VRAM_W, (int32_t)last_row + 1);
     extra_uploads = false;
     select_target(false);
     extra_done = true;

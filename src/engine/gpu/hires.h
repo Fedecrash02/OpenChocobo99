@@ -54,7 +54,8 @@ bool hires_enable(const HiresConfig* config);
 void hires_disable(void);
 bool hires_enabled(void);
 
-// VRAM must stay at the same address: it is read when a primitive needs it.
+// VRAM must stay at the same address: it is read when a primitive needs it. It is 1024
+// halfwords by 1024: the frame buffers are in the first half, the second has only textures.
 void hires_vram_changed(const uint16_t* vram, int32_t x, int32_t y, int32_t w, int32_t h);
 
 void hires_target(int surface, int32_t top);    // top: first row that an extra surface holds

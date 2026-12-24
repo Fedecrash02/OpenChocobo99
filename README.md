@@ -26,11 +26,13 @@ Every subsystem listed below was validated both through automated tests and real
 
 ![The launcher](docs/launcher.png)
 
-**No game assets, ROMs, or BIOS files are included.** You must supply your own legal copy of the *Chocobo Racing* (USA, `SLUS-008.44`) disc image as a `.bin` file.
+**No ROMs, BIOS files, or disc data are included.** You must supply your own legal copy of the *Chocobo Racing* (USA, `SLUS-008.44`) disc image as a `.bin` file.
 
 ## Features
 
 - 16:9 and 16:10 widescreen races, menus and story, with the HUD anchored to the sides; 60 FPS races and menus
+- Grand Prix with 10 racers instead of 6 (on by default, `10 Racers` in the settings), for one or two
+  players: most of the hidden characters can be rivals. The other modes keep their number of racers
 - OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
   sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
 - Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)
@@ -69,6 +71,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 [ps1-recomp](https://github.com/PS1Recomp/ps1-recomp) at a pinned commit, and writes
 `src/runtime/recompiled_out.cpp`. That generated file is ignored by Git and must not be
 committed to this repository.
+
+The pre-built release also has small icons for the hidden characters and for the positions from
+7th to 10th. They are based on the graphics of the game, so they are not in this repository: a
+build from source works the same and shows `?` in their place.
 
 ## Controls
 

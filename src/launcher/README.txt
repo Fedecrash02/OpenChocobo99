@@ -10,7 +10,8 @@ No PlayStation BIOS is needed. The disc image is always needed.
 
 chocobo-racing.exe contains the program of Chocobo Racing translated for Windows. The
 game, its characters and the icon belong to Square Enix. Music, graphics and courses
-are not included: they are read from your own disc.
+are not included: they are read from your own disc. Only the small icons of the hidden
+characters and of the positions from 7th to 10th, based on its graphics, are added.
 Source code and license (GPL-3.0): https://github.com/Fedecrash02/OpenChocobo99
 
 Keyboard: arrows, Z Cross, X Circle, A Square, S Triangle, Q/E L1/R1, 1/2 L2/R2,

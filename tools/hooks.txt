@@ -12,6 +12,7 @@ top_of_file +2 -7
 +#include "ps1_draw_distance.h"  // PORT HOOK
 +#include "ps1_graphics_menu.h"  // PORT HOOK
 +#include "ps1_unlock.h"  // PORT HOOK
++#include "ps1_racers.h"  // PORT HOOK
 +
 +typedef struct recomp_context recomp_context;
 
@@ -20,14 +21,206 @@ top_of_file +12
 +// Forward declaration for interpreter fallback (defined in mips_interp.c)
 +extern "C" void ps1_interp_call(uint8_t* rdram, recomp_context* ctx, uint32_t addr);
 
+func_80010560 +96 -1
++@{0:64} + ps1_racers_shift(RACERS_ENTRANTS)); // PORT HOOK (10 Racers)
+
+func_80010DA0 +11 -1
++@{0:64} + ps1_racers_shift(RACERS_ENTRANTS)); // PORT HOOK (10 Racers)
+
 func_80012EB8 +34
 +    if (ps1_cdrom_is_fast()) ctx->r4 = -1; // PORT HOOK (Fast Loading): no pause of 3 VBlanks after Setmode, the drive is ready at once
 
 func_80013184 +36
 +    if (ps1_cdrom_is_fast()) ctx->r4 = -1; // PORT HOOK (Fast Loading): no pause of 3 VBlanks after Setmode, the drive is ready at once
 
+func_80016CF0 +57
++    ctx->r2 += ps1_racers_shift(RACERS_RECORDS); // PORT HOOK (10 Racers)
+
+func_800188B4 +27
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80025A9C +4
++    ctx->r2 = ps1_racers_start(ctx->r2); // PORT HOOK (10 Racers)
+
+func_8002609C +111
++    ctx->r18 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002609C +162
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002609C +188 -1
++@{0:47} + ps1_racers_shift(RACERS_ENTRANTS)@{47:65}PORT HOOK (10 Racers)
+
+func_8002609C +201
++    ctx->r18 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026400 +31
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026400 +42
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026400 +58 -1
++@{0:47} + ps1_racers_shift(RACERS_ENTRANTS)@{47:65}PORT HOOK (10 Racers)
+
+func_800264B0 +4
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +15
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +37
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +48
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +66 -1
++@{0:47} + ps1_racers_shift(RACERS_ENTRANTS)@{47:58} // PORT HOOK (10 Racers)
+
+func_800264B0 +84
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +97
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +112
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +122
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +136
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800264B0 +149
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800267CC +30
++    ctx->r5 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800267CC +109
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800267CC +134 -1
++@{0:36}(int32_t)(6 + ps1_racers_more(1))@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_800269B0 +6
++    ctx->r18 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026B00 +5
++    ctx->r9 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026B88 +108
++    ctx->r2 = ps1_racers_in_grand_prix(); // PORT HOOK (10 Racers): was 6
+
 func_80026B88 +132 -1
 +@{0:14}ps1_unlock_secrets(@{14:66}); // PORT HOOK (Unlock All)
+
+func_80026B88 +168
++    ps1_racers_rivals(&ctx->r4, &ctx->r5); // PORT HOOK (10 Racers)
+
+func_80026B88 +193
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026B88 +220
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026B88 +236 -1
++@{0:36}(int32_t)ps1_racers_max()@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_80026E7C +5
++    ctx->r2 = ps1_racers_files(ctx->r2); // PORT HOOK (10 Racers)
+
+func_80026E7C +40
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80026F88 +77
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800271E0 +8 -1
++@{0:36}(int32_t)ps1_racers_max()@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_800271E0 +19
++    ctx->r24 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800271E0 +202 -1
++@{0:44}ps1_racers_standing(ctx->r9, @{44:51}, MEM_READ8(ctx, (int32_t)(ctx->r6) + 0))); // PORT HOOK (10 Racers)
+
+func_80027604 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027624 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800276A8 +2
++    ctx->r2 -= ps1_racers_more(1); // PORT HOOK (10 Racers): only the sounds ask, and they have room for six
+
+func_800276D8 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800276F8 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002771C +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027764 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027788 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800277A8 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027828 +9
++    ctx->r2 += ps1_racers_shift(RACERS_RECORDS); // PORT HOOK (10 Racers)
+
+func_800278E0 +4
++    ctx->r3 += ps1_racers_shift(RACERS_RECORDS); // PORT HOOK (10 Racers)
+
+func_8002792C +6
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002792C +20
++    ctx->r3 += ps1_racers_shift(RACERS_RECORDS); // PORT HOOK (10 Racers)
+
+func_800279C8 +12
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027AC0 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027B18 +3
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027BA8 +22
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027E04 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027E24 +9
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027F1C +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027F3C +4
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027F64 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027F84 +4
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80027FAC +5
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80028094 +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
 
 func_80028A84 +36
 +    ctx->r2 += ps1_widescreen_widget_x(ctx->r18); // PORT HOOK (--widescreen): as in func_80028C20
@@ -35,11 +228,23 @@ func_80028A84 +36
 func_80028A84 +40
 +    ctx->r2 += ps1_widescreen_widget_y(ctx->r18); // PORT HOOK (--widescreen)
 
+func_80028A84 +69 -1
++@{0:14}ps1_racers_page@{34:42}, @{57:65}; // PORT HOOK (10 Racers): was a sum
+
+func_80028A84 +89 -1
++@{0:14}ps1_racers_page@{34:42}, @{57:65}; // PORT HOOK (10 Racers): was a sum
+
 func_80028C20 +207
 +    ctx->r2 += ps1_widescreen_widget_x(ctx->r17); // PORT HOOK (--widescreen): HUD on the sides of the screen
 
 func_80028C20 +216
 +    ctx->r2 += ps1_widescreen_widget_y(ctx->r17); // PORT HOOK (--widescreen)
+
+func_80028C20 +264 -1
++@{0:14}ps1_racers_image_page(ctx->r3, ctx->r2, MEM_READ16(ctx, (@{26:42}0) + 4)); // PORT HOOK (10 Racers): was a sum
+
+func_800291E4 +542 -1
++@{0:14}ps1_racers_polygon_page@{56:65}, ctx->r2); // PORT HOOK (10 Racers): was a sum
 
 func_80029C1C +40 -1
 +@{0:36}ps1_draw_distance_sprites()@{41:51} // PORT HOOK (draw distance): was 18001
@@ -68,6 +273,156 @@ func_8002B390 +64
 func_8002B390 +65
 +    ps1_gpu_sprite_end(); // PORT HOOK (Texture Filter)
 
+func_8002CC54 +26
++    ctx->r4 += ps1_racers_name_first(); // PORT HOOK (10 Racers)
+
+func_8002CC54 +84
++    ctx->r5 = ps1_racers_name(ctx->r23 + ps1_racers_name_first(), ctx->r5); // PORT HOOK (10 Racers)
+
+func_8002CC54 +108
++    ctx->r19 = ps1_racers_name_y(ctx->r19); // PORT HOOK (10 Racers)
+
+func_8002CC54 +109
++    ctx->r4 += ps1_racers_name_first(); // PORT HOOK (10 Racers)
+
+func_8002D778 +16
++    ctx->r19 += ps1_racers_shift(RACERS_BY_RANK); // PORT HOOK (10 Racers)
+
+func_8002D778 +30
++    ctx->r5 = ps1_racers_icon(MEM_READ16(ctx, (int32_t)(ctx->r17) + 228), ctx->r5); // PORT HOOK (10 Racers)
+
+func_8002D778 +70
++    ps1_racers_place_icon(ctx->r16, ctx->r18); // PORT HOOK (10 Racers)
+
+func_8002E118 +15
++    ctx->r5 = ps1_racers_list(ctx->r5); // PORT HOOK (10 Racers): an array in the stack
+
+func_8002E118 +17
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002E118 +29
++    ctx->r21 = ps1_racers_list(ctx->r21); // PORT HOOK (10 Racers): an array in the stack
+
+func_8002E118 +65
++    ctx->r4 = ps1_racers_list(ctx->r4); // PORT HOOK (10 Racers): an array in the stack
+
+func_8002E238 +17
++    ctx->r2 += ps1_racers_shift(RACERS_BY_RANK); // PORT HOOK (10 Racers)
+
+func_8002E238 +57
++    ctx->r21 += ps1_racers_shift(RACERS_BY_RANK_SHOWN); // PORT HOOK (10 Racers)
+
+func_8002E238 +93
++    ctx->r5 += ps1_racers_shift(RACERS_BY_RANK); // PORT HOOK (10 Racers)
+
+func_8002E3C8 +17
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002E3C8 +42 -1
++    if (!ps1_racers_copy(ctx->r4, &ctx->r2)) {@{3:53} } // PORT HOOK (10 Racers)
+
+func_8002E3C8 +50 -1
++    if (!ps1_racers_copy(ctx->r4, &ctx->r2)) {@{3:53} } // PORT HOOK (10 Racers)
+
+func_8002E3C8 +74
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002E3C8 +97
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002E568 +50
++    ctx->r6 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002E568 +118
++    ctx->r17 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002E568 +120
++    ctx->r15 += ps1_racers_shift(RACERS_TEXTURES); // PORT HOOK (10 Racers)
+
+func_8002E568 +180 -1
++@{0:37}(int32_t)ps1_racers_wide_textures()@{38:48} // PORT HOOK (10 Racers): was 2
+
+func_8002E568 +446
++    ctx->r7 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002EDEC +25
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002EDEC +34 -1
++@{0:36}(int32_t)ps1_racers_max()@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_8002EDEC +82
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002EDEC +99
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002F28C +21
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002F28C +152
++    ctx->r9 += ps1_racers_shift(RACERS_BY_RANK); // PORT HOOK (10 Racers)
+
+func_8002F28C +154
++    ctx->r8 += ps1_racers_shift(RACERS_BY_RANK_SHOWN); // PORT HOOK (10 Racers)
+
+func_8002F28C +158
++    ctx->r5 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002F28C +241
++    ctx->r19 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002F28C +366
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002F28C +391
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002F8F8 +1
++    ps1_racers_begin(); // PORT HOOK (10 Racers)
+
+func_8002F8F8 +97
++    ctx->r5 += ps1_racers_more(2 + 4 * 2 + PS1_RACER_WIDGETS); // PORT HOOK (10 Racers): list of what can be drawn, shadows too
+
+func_8002F8F8 +116
++    ctx->r5 += ps1_racers_more(1); // PORT HOOK (10 Racers): racers
+
+func_8002F8F8 +125
++    ctx->r5 += ps1_racers_more(4); // PORT HOOK (10 Racers): their items
+
+func_8002F8F8 +169
++    ctx->r5 += ps1_racers_more(PS1_RACER_WIDGETS); // PORT HOOK (10 Racers): pieces of the HUD
+
+func_8002F8F8 +244
++    ctx->r4 += ps1_racers_more(8 * 12); // PORT HOOK (10 Racers): rows of the results
+
+func_8002FCB4 +1
++    ps1_racers_finish(); // PORT HOOK (10 Racers)
+
+func_8002FDD8 +71
++    ctx->r5 = ps1_racers_position(ctx->r5 - 24, ctx->r5); // PORT HOOK (10 Racers)
+
+func_8002FF24 +39
++    ctx->r11 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_8002FF24 +81
++    ctx->r2 = ps1_racers_position_small(ctx->r6, ctx->r2); // PORT HOOK (10 Racers)
+
+func_8002FF24 +91
++    ctx->r2 = ps1_racers_icon(MEM_READ8(ctx, (int32_t)(ctx->r5) + 4), ctx->r2); // PORT HOOK (10 Racers)
+
+func_8002FF24 +98
++    ctx->r2 = ps1_racers_name(ctx->r2 - 135, ctx->r2); // PORT HOOK (10 Racers)
+
+func_8002FF24 +165
++    ctx->r5 = ps1_racers_result_rows(ctx->r5); // PORT HOOK (10 Racers)
+
+func_80030294 +236
++    ps1_racers_place_mark(ctx->r4, ctx->r3); // PORT HOOK (10 Racers)
+
+func_80030294 +267
++    ctx->r5 += ps1_racers_shift(RACERS_SOUNDS); // PORT HOOK (10 Racers)
+
 func_80030294 +268
 +    ps1_fps60_before_draw(rdram, ctx); // PORT HOOK (--60fps)
 +    ps1_draw_distance_frame(MEM_READ32(ctx, 0x8007AF8C) & 1); // PORT HOOK (draw distance)
@@ -85,8 +440,212 @@ func_80030784 +1
 func_80030A6C +547 -1
 +    ps1_pause_menu_step(rdram, ctx); // PORT HOOK (Graphics Set-up): was@{26:40}
 
+func_80030A6C +727
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80030A6C +759
++    ctx->r2 += ps1_racers_shift(RACERS_RECORDS); // PORT HOOK (10 Racers)
+
+func_80030A6C +761
++    ctx->r8 += ps1_racers_shift(RACERS_RECORDS); // PORT HOOK (10 Racers)
+
+func_80030A6C +778
++    ctx->r2 += ps1_racers_shift(RACERS_TEXTURES); // PORT HOOK (10 Racers)
+
+func_80030A6C +781
++    ctx->r16 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80030A6C +813
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80030A6C +880
++    ctx->r20 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80030A6C +883
++    ctx->r19 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800323BC +27
++    ctx->r7 += ps1_racers_more(1); // PORT HOOK (10 Racers): 5 - rank
+
+func_800323BC +29
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800323BC +40
++    ctx->r2 = ps1_racers_points(ctx->r3, ctx->r2); // PORT HOOK (10 Racers)
+
+func_800323BC +195
++    ctx->r7 += ps1_racers_more(1); // PORT HOOK (10 Racers): 5 - rank
+
+func_800323BC +197
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800323BC +208
++    ctx->r2 = ps1_racers_points(ctx->r3, ctx->r2); // PORT HOOK (10 Racers)
+
+func_80032E50 +49
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +139
++    ctx->r16 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +158
++    ctx->r9 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +159
++    ctx->r8 += ps1_racers_more(1); // PORT HOOK (10 Racers): 5 - rank
+
+func_80032E50 +188
++    ctx->r16 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +217
++    ctx->r8 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +265
++    ctx->r7 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +298
++    ctx->r5 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +315
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +322 -1
++@{0:36}(int32_t)ps1_racers_max()@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_80032E50 +328
++    ctx->r16 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +358 -1
++@{0:67} + ps1_racers_shift(RACERS_RESULTS)); // PORT HOOK (10 Racers)
+
+func_80032E50 +397
++    ctx->r13 += ps1_racers_shift(RACERS_RESULTS); // PORT HOOK (10 Racers)
+
+func_80032E50 +400
++    ctx->r12 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
 func_800334C0 +1
 +    ps1_widescreen_layout(ctx->r4, ctx->r5); // PORT HOOK (--widescreen): which widgets are the HUD
+
+func_800334C0 +275 -1
++@{0:37}(int32_t)(6 + ps1_racers_more(1))@{38:48} // PORT HOOK (10 Racers): was 6
+
+func_800334C0 +283
++    ctx->r17 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800334C0 +316 -1
++@{0:37}(int32_t)(6 + ps1_racers_more(1))@{38:48} // PORT HOOK (10 Racers): was 6
+
+func_800334C0 +321
++    ctx->r19 += ps1_racers_more(84); // PORT HOOK (10 Racers)
+
+func_800334C0 +330
++    ctx->r2 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800334C0 +594
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800334C0 +669 -1
++@{0:37}(int32_t)(6 + ps1_racers_more(1))@{38:48} // PORT HOOK (10 Racers): was 6
+
+func_800334C0 +699 -1
++@{0:36}(int32_t)(6 + ps1_racers_more(1))@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_800334C0 +704
++    ctx->r19 += ps1_racers_more(84); // PORT HOOK (10 Racers)
+
+func_800334C0 +959
++    ctx->r2 = ps1_racers_result_height(ctx->r2); // PORT HOOK (10 Racers)
+
+func_80036124 +306 -1
++@{0:67} + ps1_racers_shift(RACERS_RESULTS)); // PORT HOOK (10 Racers)
+
+func_800366A0 +17
++    ctx->r21 += ps1_racers_shift(RACERS_BY_RANK_SHOWN); // PORT HOOK (10 Racers)
+
+func_80036780 +8
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80036780 +25
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80036838 +4
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80036838 +13 -1
++@{0:36}(int32_t)ps1_racers_max()@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_800368D4 +8
++    ctx->r9 += ps1_racers_shift(RACERS_BY_RANK); // PORT HOOK (10 Racers)
+
+func_800368D4 +10
++    ctx->r8 += ps1_racers_shift(RACERS_BY_RANK_SHOWN); // PORT HOOK (10 Racers)
+
+func_800368D4 +14
++    ctx->r5 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800369F8 +4
++    ps1_racers_prepare(); // PORT HOOK (10 Racers)
+
+func_800369F8 +25
++    ctx->r5 = ps1_racers_frames(ctx->r5); // PORT HOOK (10 Racers)
+
+func_800369F8 +33 -1
++@{0:27}ps1_racers_names@{40:51}, 0x8002CC54); // PORT HOOK (10 Racers): was a call
+
+func_80037554 +4
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80037554 +11 -1
++@{0:36}(int32_t)ps1_racers_max()@{37:47} // PORT HOOK (10 Racers): was 6
+
+func_8003788C +8
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_800379A4 +3
++    ctx->r2 &= 0xFFu; // PORT HOOK (10 Racers): 9 - rank reaches the sign bit
+
+func_800379A4 +7
++    ctx->r4 &= 0xFFu; // PORT HOOK (10 Racers): 9 - rank reaches the sign bit
+
+func_800379CC +17
++    ctx->r2 += ps1_racers_shift(RACERS_BY_RANK); // PORT HOOK (10 Racers)
+
+func_80037A8C +14
++    ctx->r21 += ps1_racers_shift(RACERS_BY_RANK_SHOWN); // PORT HOOK (10 Racers)
+
+func_80037EFC +10
++    ctx->r5 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80037F4C +9
++    ctx->r7 += ps1_racers_more(1); // PORT HOOK (10 Racers): 5 - rank
+
+func_80037F4C +11
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80037F4C +22
++    ctx->r2 = ps1_racers_points(ctx->r3, ctx->r2); // PORT HOOK (10 Racers)
+
+func_80038960 +9
++    ctx->r8 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80038960 +10
++    ctx->r7 += ps1_racers_more(1); // PORT HOOK (10 Racers): 5 - rank
+
+func_800389E8 +10
++    ctx->r13 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80038AB4 +16
++    ctx->r19 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80038C90 +9
++    ctx->r4 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80038F18 +11
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
+
+func_80038F6C +3
++    ctx->r3 += ps1_racers_shift(RACERS_ENTRANTS); // PORT HOOK (10 Racers)
 
 func_8003A058 +39
 +    ctx->r2 += ps1_wide_margin; ctx->r4 += 2 * ps1_wide_margin; // PORT HOOK (--widescreen): visible range of the clouds
@@ -148,6 +707,9 @@ func_8003F0C8 +76
 
 func_80041BF4 +1 -269
 +    ps1_interp_call(rdram, ctx, 0x80041BF4u);
+
+func_80046178 +1
++    if (ps1_racers_owns(ctx->r4)) return; // PORT HOOK (10 Racers)
 
 func_80055298 +4 -1
 +@{0:45}dma4_c@{58:65}_set")

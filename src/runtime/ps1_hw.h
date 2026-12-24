@@ -41,6 +41,11 @@ bool     ps1_hw_freeze(bool on);            /* while on, guest code runs in no t
  * of the state of the game. */
 #define PS1_EXPANSION      0x00400000u
 #define PS1_EXPANSION_SIZE 0x00180000u
+
+/* And 2 MB more in the last mirror, for the files of the racers that main RAM has no room
+ * for (ps1_racers.h). The CPU and the DMA reach them; they are not part of that state. */
+#define PS1_EXTRA_RAM      0x00600000u
+#define PS1_EXTRA_RAM_SIZE 0x00200000u
 void     ps1_raise_interrupt(uint32_t irq_bit);
 bool     ps1_return_from_exception_pending(void);
 
@@ -118,7 +123,16 @@ uint32_t ps1_gpu_gpuread(void);
 uint32_t ps1_gpu_gpustat_read(void);
 void     ps1_gpu_vblank(double fps);        /* field toggle + present, paced at fps */
 bool     ps1_gpu_is_pal(void);
-const uint16_t *ps1_gpu_vram(void);         /* 1024x512 halfwords */
+const uint16_t *ps1_gpu_vram(void);         /* 1024x512 halfwords, then those of the second bank */
+
+/* 512 more rows of VRAM for textures and palettes, as arcade boards with the same GPU have:
+ * y goes up to 1023 in images and in palettes (bit 15), and a bit of the texture page adds
+ * 512: one for GP0 E1h and another for polygons, where the game leaves its own flags in the
+ * first. Off, as on the console, y wraps around at 512 and those bits mean nothing: some
+ * pictures of the menus have them set. */
+#define PS1_SECOND_BANK_MODE    0x800u
+#define PS1_SECOND_BANK_POLYGON 0x200u
+void     ps1_gpu_second_bank(bool on);
 /* Between these two calls GP0 packets draw an image of its own. VRAM and the
  * drawing state are the previous ones again afterwards. The next frame that the game displays gives way to it
  * at its second VBlank. */

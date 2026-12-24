@@ -3,6 +3,7 @@
 #include "ps1_hw.h"
 #include "ps1_runtime.h"
 #include "ps1_game.h"
+#include "ps1_racers.h"
 
 int32_t ps1_wide_margin = 0;
 static bool     g_wide_hud = true;
@@ -120,8 +121,12 @@ void ps1_widescreen_sprite_end(uint32_t view) {
 enum { HUD_WIDGETS = 0x8007B000, HUD_COUNT = 0x46, WIDGET_SIZE = 0x54, WIDGET_X = 0x1C,
        HUD_ONE_PLAYER = 0x80097E1C, HUD_TWO_PLAYERS = 0x80097E98,
        HUD_GROUPS = 0x8008CE40,                 /* first widget of each group, one after the other */
-       GROUP_ORDER = 5, GROUP_POSITION = 6, GROUP_ORDER_MARK = 7,       /* empty in Time Attack */
-       ORDER_OFF_CENTER = 16, POSITION_TOO_HIGH = 8 };
+       GROUP_MAP = 0, GROUP_ORDER = 5, GROUP_POSITION = 6, GROUP_ORDER_MARK = 7,        /* the last three are empty in Time Attack */
+       HUD_EDGE = 5,                            /* from the edges of the wide picture. The game leaves, for old televisions: */
+       HUD_TOP = 16, HUD_LEFT = 16, HUD_RIGHT = 308, HUD_BOTTOM = 216,
+       ORDER_OFF_CENTER = 3,
+       MAP_X = 248, MAP_W = 64, MAP_H = 80, MAP_PAGE = 320,
+       MIRROR = 0x8007AFA0 };                   /* 2: the course and its map are turned round */
 static bool g_hud_on = false;                   /* the array holds the HUD */
 static bool g_hud_single = false;               /* for one player */
 
@@ -132,25 +137,43 @@ void ps1_widescreen_layout(uint32_t widgets, uint32_t layout) {
     }
 }
 
+bool ps1_widescreen_hud_is_wide(void) { return ps1_wide_margin && g_wide_hud; }
+
 static bool in_wide_hud(uint32_t widget) {
-    return ps1_wide_margin && g_wide_hud && g_hud_on && widget - ps1_mem_read32(NULL, HUD_WIDGETS) < HUD_COUNT * WIDGET_SIZE;
+    return ps1_widescreen_hud_is_wide() && g_hud_on &&
+           widget - ps1_mem_read32(NULL, HUD_WIDGETS) < (HUD_COUNT + ps1_racers_more(PS1_RACER_WIDGETS)) * WIDGET_SIZE;
 }
 static bool in_group(uint32_t widget, uint32_t group) {
     return g_hud_single && widget >= ps1_mem_read32(NULL, HUD_GROUPS + group * 4u) && widget < ps1_mem_read32(NULL, HUD_GROUPS + (group + 1u) * 4u);
 }
 
+/* Where the drawing of the course ends: each has its own, in a texture of 4 bits per pixel. */
+static int32_t map_right(void) {
+    const uint16_t *vram = ps1_gpu_vram();
+    const bool mirror = ps1_mem_read8(NULL, MIRROR) & 2u;
+    for (int32_t end = MAP_W; end > 0; end--) {
+        const int32_t u = mirror ? MAP_W - end : end - 1;
+        for (int32_t v = 0; v < MAP_H; v++)
+            if (vram[v * 1024 + MAP_PAGE + u / 4] >> u % 4 * 4 & 15) return MAP_X + end;
+    }
+    return MAP_X + MAP_W;
+}
+
 /* Left: position, gauge, item. Right: times, laps, speed, map. Order of the racers with
- * the mark of the player: at the centre, which in 4:3 the times leave no room for. Left
- * where they are: marks of two players, lap times. */
+ * the mark of the player: at the centre of the room between gauge and times. The rest stays
+ * where it is: marks of two players, lap times. For one player everything also goes closer
+ * to the edges. */
 int32_t ps1_widescreen_widget_x(uint32_t widget) {
     if (!in_wide_hud(widget)) return 0;
     if (in_group(widget, GROUP_ORDER) || in_group(widget, GROUP_ORDER_MARK)) return -ORDER_OFF_CENTER * 256;
+    if (in_group(widget, GROUP_MAP)) return (ps1_wide_margin + 320 - HUD_EDGE - map_right()) * 256;
     const int32_t x = (int32_t)ps1_mem_read32(NULL, widget + WIDGET_X) >> 8;
-    return (x < 80 ? -ps1_wide_margin : x >= 232 ? ps1_wide_margin : 0) * 256;
+    const int32_t left = g_hud_single ? HUD_LEFT - HUD_EDGE : 0, right = g_hud_single ? 320 - HUD_EDGE - HUD_RIGHT : 0;
+    return (x < 80 ? -ps1_wide_margin - left : x >= 232 ? ps1_wide_margin + right : 0) * 256;
 }
 
-/* The position is 24 rows above the bottom, for old televisions. In 16:10, where nothing is
- * below the picture, it goes as close to it as to the side: 16. */
 int32_t ps1_widescreen_widget_y(uint32_t widget) {
-    return ps1_wide_margin == PS1_WIDE_MARGIN_16_10 && in_wide_hud(widget) && in_group(widget, GROUP_POSITION) ? POSITION_TOO_HIGH * 256 : 0;
+    if (!in_wide_hud(widget) || !g_hud_single || in_group(widget, GROUP_MAP)) return 0;
+    if (in_group(widget, GROUP_POSITION)) return (240 - HUD_EDGE - HUD_BOTTOM) * 256;
+    return ps1_widescreen_widget_x(widget) ? -(HUD_TOP - HUD_EDGE) * 256 : 0;          /* the lap times stay */
 }

@@ -7,6 +7,7 @@
 #include "runtime/ps1_draw_distance.h"
 #include "runtime/ps1_fps60.h"
 #include "runtime/ps1_hw.h"
+#include "runtime/ps1_racers.h"
 #include "runtime/ps1_subpixel.h"
 #include "runtime/ps1_unlock.h"
 #include "runtime/ps1_widescreen.h"
@@ -70,6 +71,7 @@ void settings_apply(void) {
     ps1_cdrom_fast_loading(g_value[SETTING_FAST_LOADING]);
     ps1_hw_steady_music(!g_original);
     ps1_unlock_enable(g_value[SETTING_UNLOCK]);
+    ps1_racers_enable(g_value[SETTING_RACERS]);
     platform_pad_use_sticks(g_value[SETTING_ANALOG]);
     gpu_set_smooth(g_value[SETTING_SMOOTH]);
     gpu_set_integer_scaling(g_value[SETTING_INTEGER]);

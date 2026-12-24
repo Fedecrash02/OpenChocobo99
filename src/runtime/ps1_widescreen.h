@@ -34,6 +34,7 @@ typedef enum { PS1_FORMAT_4_3, PS1_FORMAT_16_9, PS1_FORMAT_16_10 } ps1_format_t;
 void   ps1_widescreen_format(ps1_format_t format);
 double ps1_widescreen_aspect(void);
 void ps1_widescreen_wide_hud(bool on);         /* off: the HUD stays within the 4:3 picture */
+bool ps1_widescreen_hud_is_wide(void);
 
 /* What is being drawn, as far as the wider picture is concerned: 3D scenes, flat
  * pictures of the menus, or anything else, which stays 4:3 (movies, boot). */
