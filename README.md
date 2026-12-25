@@ -32,7 +32,7 @@ Every subsystem listed below was validated both through automated tests and real
 
 - 16:9 and 16:10 widescreen races, menus and story, with the HUD anchored to the sides; 60 FPS races and menus
 - Grand Prix with 10 racers instead of 6 (on by default, `10 Racers` in the settings), for one or two
-  players: most of the hidden characters can be rivals. The other modes keep their number of racers
+  players: with Unlock All, most of the hidden characters can be rivals too. The other modes keep their number of racers
 - OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
   sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
 - Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)

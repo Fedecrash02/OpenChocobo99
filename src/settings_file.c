@@ -26,7 +26,7 @@ static const setting_info_t INFO[SETTING_COUNT] = {
     [SETTING_ANALOG]        = { "analog_steering", "Analog Steering", OFF_ON, 1, { "Steer with the left stick", "of a DualShock 4 or DualSense." }, false },
     [SETTING_FAST_LOADING]  = { "fast_loading", "Fast Loading", OFF_ON, 1, { "Do not wait for the drive", "of the console." }, false },
     [SETTING_UNLOCK]        = { "unlock_all", "Unlock All", OFF_ON, 0, { "All racers and courses, MIRROR MODE.", "The memory card does not change." }, false },
-    [SETTING_RACERS]        = { "10_racers", "10 Racers", OFF_ON, 1, { "Ten racers in the Grand Prix.", "Most hidden racers can be rivals." }, false },
+    [SETTING_RACERS]        = { "10_racers", "10 Racers", OFF_ON, 1, { "Ten racers in the Grand Prix.", "With Unlock All, hidden rivals too." }, false },
 };
 
 const setting_info_t *setting_info(setting_t s) { return &INFO[s]; }

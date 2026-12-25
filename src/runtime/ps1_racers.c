@@ -2,6 +2,7 @@
 #include "ps1_game.h"
 #include "ps1_hw.h"
 #include "ps1_runtime.h"
+#include "ps1_unlock.h"
 #include "ps1_widescreen.h"
 
 /* Icons of the eight characters that the HUD of the game shows as "?", and the positions
@@ -106,18 +107,20 @@ static uint32_t after_sixth(void) {
 }
 uint32_t ps1_racers_more(uint32_t each) { return each * after_sixth(); }
 
-/* Six racers come from lists of eight characters at most: ten need more. Three are only for
- * the players: SS Invincible has twice the speed of the others, Cactuar and Jack half of it.
+/* Six racers come from lists of eight characters at most: ten need more. They are the ten of
+ * the start, and with Unlock All the hidden ones too, except three that are only for the
+ * players: SS Invincible has twice the speed of the others, Cactuar and Jack half of it.
  * The screens that ask who plays say so for the first six only: the others are never players. */
 void ps1_racers_rivals(uint32_t *count, uint32_t *list) {
-    enum { PLAYER = 0x28, VIEW = 0x2E, COMPUTER = 2, NONE = 0xFF, CACTUAR = 13, SS_INVINCIBLE = 16, JACK = 17 };
+    enum { PLAYER = 0x28, VIEW = 0x2E, COMPUTER = 2, NONE = 0xFF, AT_START = 10, CACTUAR = 13, SS_INVINCIBLE = 16, JACK = 17 };
     if (!after_sixth()) return;
     for (uint32_t i = ORIGINAL; i < MOST; i++) {
         ps1_mem_write8(NULL, ENTRANTS + i * 48u + PLAYER, COMPUTER);
         ps1_mem_write8(NULL, ENTRANTS + i * 48u + VIEW, NONE);
     }
+    const uint32_t characters = ps1_unlock_enabled() ? CHARACTERS : AT_START;
     uint32_t rivals = 0;
-    for (uint32_t i = 0; i < CHARACTERS; i++)
+    for (uint32_t i = 0; i < characters; i++)
         if (i != CACTUAR && i != SS_INVINCIBLE && i != JACK) ps1_mem_write8(NULL, RIVALS + rivals++, (uint8_t)i);
     *count = rivals;
     *list = RIVALS;
