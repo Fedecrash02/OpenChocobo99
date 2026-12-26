@@ -17,6 +17,13 @@ void frame_pacer_present(HWND hwnd, HDC hdc, double fps);
 typedef enum { PACER_VSYNC_AUTO, PACER_VSYNC_ON, PACER_VSYNC_OFF } PacerVsync;
 void frame_pacer_set_vsync(PacerVsync mode);
 
+// The next frame should be shown soon: who has it ready can present it, and go on with the
+// work for the ones after it.
+bool frame_pacer_due(void);
+
+// Frames are being lost: better to leave out some of the work.
+bool frame_pacer_behind(void);
+
 // The display mode may have changed: read it again at the next frame.
 void frame_pacer_display_changed(void);
 

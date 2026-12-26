@@ -36,10 +36,10 @@
     X(PFNGLGETPROGRAMINFOLOGPROC, GetProgramInfoLog) X(PFNGLGETPROGRAMIVPROC, GetProgramiv) \
     X(PFNGLGETSHADERINFOLOGPROC, GetShaderInfoLog) X(PFNGLGETSHADERIVPROC, GetShaderiv) \
     X(PFNGLGETSTRINGPROC, GetString) X(PFNGLGETUNIFORMLOCATIONPROC, GetUniformLocation) \
-    X(PFNGLLINKPROGRAMPROC, LinkProgram) X(PFNGLPIXELSTOREIPROC, PixelStorei) X(PFNGLSCISSORPROC, Scissor) \
+    X(PFNGLLINKPROGRAMPROC, LinkProgram) X(PFNGLMAPBUFFERRANGEPROC, MapBufferRange) X(PFNGLPIXELSTOREIPROC, PixelStorei) X(PFNGLSCISSORPROC, Scissor) \
     X(PFNGLSHADERSOURCEPROC, ShaderSource) X(PFNGLTEXIMAGE2DPROC, TexImage2D) X(PFNGLTEXPARAMETERIPROC, TexParameteri) \
     X(PFNGLTEXSUBIMAGE2DPROC, TexSubImage2D) X(PFNGLUNIFORM1IPROC, Uniform1i) X(PFNGLUNIFORM2FPROC, Uniform2f) \
-    X(PFNGLUNIFORM4FPROC, Uniform4f) X(PFNGLUSEPROGRAMPROC, UseProgram) \
+    X(PFNGLUNIFORM4FPROC, Uniform4f) X(PFNGLUNMAPBUFFERPROC, UnmapBuffer) X(PFNGLUSEPROGRAMPROC, UseProgram) \
     X(PFNGLVERTEXATTRIBIPOINTERPROC, VertexAttribIPointer) X(PFNGLVERTEXATTRIBPOINTERPROC, VertexAttribPointer) \
     X(PFNGLVIEWPORTPROC, Viewport)
 
@@ -464,7 +464,13 @@ static void draw_batch(void) {
         s.buffer_used = 0;
     }
     const int first = s.buffer_used;
-    gl.BufferSubData(GL_ARRAY_BUFFER, (GLintptr)((size_t)first * sizeof(Vertex)), (GLsizeiptr)((size_t)s.vertices * sizeof(Vertex)), s.vertex);
+    // This part of the buffer has never been used: without a promise some drivers would wait
+    // for the batches before, or copy all of it
+    const GLintptr offset = (GLintptr)((size_t)first * sizeof(Vertex));
+    const GLsizeiptr size = (GLsizeiptr)((size_t)s.vertices * sizeof(Vertex));
+    void* to = gl.MapBufferRange(GL_ARRAY_BUFFER, offset, size, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+    if (to) memcpy(to, s.vertex, (size_t)size);
+    if (!to || !gl.UnmapBuffer(GL_ARRAY_BUFFER)) gl.BufferSubData(GL_ARRAY_BUFFER, offset, size, s.vertex);
     s.buffer_used += s.vertices;
     gl.Enable(GL_BLEND);
     gl.BlendEquation(GL_FUNC_ADD);

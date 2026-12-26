@@ -14,11 +14,14 @@
 
 extern void recomp_dispatch_c(uint8_t* rdram, recomp_context_t* ctx, uint32_t target);
 
+#define RENDERER      0x00041BF4u
+#define RENDERER_SIZE (0x00045BD4u - RENDERER)
+
 /* The main executable is the only part of RAM that has recompiled code. */
 static inline int in_main_exe(uint32_t addr) {
     uint32_t p = addr & 0x1FFFFFFFu;
     /* hand-written polygon renderer: callees jump back into the caller's loop */
-    if (p >= 0x00041BF4u && p < 0x00045BD4u) return 0;
+    if (p - RENDERER < RENDERER_SIZE) return 0;
     return p < 0x0007B000u;
 }
 
@@ -45,11 +48,19 @@ static void store_right(uint32_t rt, uint32_t addr) {
     ps1_mem_write32(NULL, a, s == 0u ? rt : (rt << s) | (w & (0x00FFFFFFu >> (24u - s))));
 }
 
-/* Main RAM has no side effects: nearly every access of the polygon renderer goes there,
- * and it is worth skipping the general path. */
+/* Main RAM, the scratchpad and the expansion follow each other in the memory of the host and
+ * have no side effects: nearly every access of the polygon renderer goes there, and it is
+ * worth skipping the general path. */
 static inline uint8_t *in_ram(uint8_t* rdram, uint32_t addr) {
     const uint32_t p = addr & 0x1FFFFFFFu;
-    return p < 0x00200000u ? rdram + p : NULL;
+    if (p < 0x00200000u) return rdram + p;
+    if (p - 0x1F800000u < 0x400u) return rdram + 0x00200000u + (p - 0x1F800000u);
+    if (p - PS1_EXPANSION < PS1_EXPANSION_SIZE) return rdram + PS1_GUEST_MEMORY_SIZE + (p - PS1_EXPANSION);
+    return NULL;
+}
+static inline uint8_t read8(uint8_t* rdram, uint32_t addr) {
+    const uint8_t *m = in_ram(rdram, addr);
+    return m ? *m : ps1_mem_read8(NULL, addr);
 }
 static inline uint32_t read32(uint8_t* rdram, uint32_t addr) {
     const uint8_t *m = in_ram(rdram, addr);
@@ -63,6 +74,14 @@ static inline void write32(uint8_t* rdram, uint32_t addr, uint32_t v) {
     uint8_t *m = in_ram(rdram, addr);
     if (m) *(uint32_t *)m = v; else ps1_mem_write32(NULL, addr, v);
 }
+static inline void write16(uint8_t* rdram, uint32_t addr, uint16_t v) {
+    uint8_t *m = in_ram(rdram, addr);
+    if (m) *(uint16_t *)m = v; else ps1_mem_write16(NULL, addr, v);
+}
+static inline void write8(uint8_t* rdram, uint32_t addr, uint8_t v) {
+    uint8_t *m = in_ram(rdram, addr);
+    if (m) *m = v; else ps1_mem_write8(NULL, addr, v);
+}
 
 /* Executes one instruction that does not change control flow. Returns 0 if the
  * opcode is not implemented. Also used for branch delay slots. */
@@ -74,7 +93,7 @@ static inline __attribute__((always_inline)) int exec_plain(uint8_t* rdram, reco
     const uint32_t uimm = in & 0xFFFFu;
     const uint32_t simm = (uint32_t)(int32_t)(int16_t)uimm;
     uint32_t ea = r[rs] + simm;
-    if (ps1_racers_on && !(r[rs] & 0xFFFFu)) ea = ps1_racers_moved(ea);     /* after a LUI: an absolute address */
+    if (ps1_racers_on && !(r[rs] & 0xFFFFu) && ps1_racers_maybe_moved(ea)) ea = ps1_racers_moved(ea);     /* after a LUI: an absolute address */
 
     switch (in >> 26) {
     case 0x00:
@@ -142,15 +161,15 @@ static inline __attribute__((always_inline)) int exec_plain(uint8_t* rdram, reco
         else if (rs == 6) ps1_gte_write_control(cpu, (uint8_t)rd, r[rt]);
         break;
     }
-    case 0x20: r[rt] = (uint32_t)(int32_t)(int8_t)ps1_mem_read8(NULL, ea); break;
+    case 0x20: r[rt] = (uint32_t)(int32_t)(int8_t)read8(rdram, ea); break;
     case 0x21: r[rt] = (uint32_t)(int32_t)(int16_t)read16(rdram, ea); break;
     case 0x22: r[rt] = load_left(r[rt], ea); break;
     case 0x23: r[rt] = read32(rdram, ea); if (ps1_subpixel_on) ps1_subpixel_load(rt, ea, r[rt]); break;
-    case 0x24: r[rt] = ps1_mem_read8(NULL, ea); break;
+    case 0x24: r[rt] = read8(rdram, ea); break;
     case 0x25: r[rt] = read16(rdram, ea); break;
     case 0x26: r[rt] = load_right(r[rt], ea); break;
-    case 0x28: ps1_mem_write8(NULL, ea, (uint8_t)r[rt]); break;
-    case 0x29: ps1_mem_write16(NULL, ea, (uint16_t)r[rt]); break;
+    case 0x28: write8(rdram, ea, (uint8_t)r[rt]); break;
+    case 0x29: write16(rdram, ea, (uint16_t)r[rt]); break;
     case 0x2A: store_left(r[rt], ea); break;
     case 0x2B: write32(rdram, ea, r[rt]); if (ps1_subpixel_on) ps1_subpixel_store(rt, ea, r[rt]); break;
     case 0x2E: store_right(r[rt], ea); break;
@@ -172,6 +191,146 @@ static inline int is_branch(uint32_t in) {
     return (op >= 1u && op <= 7u) || (op == 0u && (in & 0x3Eu) == 0x08u);
 }
 
+/* ---------------------------------------------------------------- renderer -- */
+
+/* The polygon renderer is most of what is interpreted, hundreds of thousands of instructions
+ * per image: here they are decoded once. The rest goes through exec_plain(), as above. */
+enum { K_GENERIC, K_NOP, K_SLL, K_SRL, K_SRA, K_ADDU, K_SUBU, K_AND, K_OR, K_XOR, K_NOR, K_SLT, K_SLTU,
+       K_ADDIU, K_SLTI, K_SLTIU, K_ANDI, K_ORI, K_XORI, K_LUI, K_LB, K_LH, K_LW, K_LBU, K_LHU, K_SB, K_SH, K_SW,
+       K_GTE, K_MFC2, K_MTC2, K_CTC2, K_LWC2, K_SWC2,
+       K_BLTZ, K_BGEZ, K_BEQ, K_BNE, K_BLEZ, K_BGTZ, K_J, K_JR, K_LEAVE };
+
+typedef struct { uint32_t in, imm; uint8_t kind, rs, rt, rd; } decoded_t;   /* imm: operand, or index of the target */
+
+static uint8_t kind_of(uint32_t in) {
+    static const uint8_t SPECIAL[64] = { [0x00] = K_SLL, [0x02] = K_SRL, [0x03] = K_SRA, [0x08] = K_JR, [0x20] = K_ADDU, [0x21] = K_ADDU,
+        [0x22] = K_SUBU, [0x23] = K_SUBU, [0x24] = K_AND, [0x25] = K_OR, [0x26] = K_XOR, [0x27] = K_NOR, [0x2A] = K_SLT, [0x2B] = K_SLTU };
+    static const uint8_t OTHER[64] = { [0x02] = K_J, [0x04] = K_BEQ, [0x05] = K_BNE, [0x06] = K_BLEZ, [0x07] = K_BGTZ, [0x08] = K_ADDIU,
+        [0x09] = K_ADDIU, [0x0A] = K_SLTI, [0x0B] = K_SLTIU, [0x0C] = K_ANDI, [0x0D] = K_ORI, [0x0E] = K_XORI, [0x0F] = K_LUI,
+        [0x20] = K_LB, [0x21] = K_LH, [0x23] = K_LW, [0x24] = K_LBU, [0x25] = K_LHU, [0x28] = K_SB, [0x29] = K_SH, [0x2B] = K_SW,
+        [0x32] = K_LWC2, [0x3A] = K_SWC2 };
+    const uint32_t op = in >> 26, rs = (in >> 21) & 31u, rt = (in >> 16) & 31u, rd = (in >> 11) & 31u;
+    if (in == 0) return K_NOP;
+    if (op == 0x00) {
+        const uint8_t k = SPECIAL[in & 63u];
+        return k == K_GENERIC && is_branch(in) ? K_LEAVE : k != K_JR && rd == 0 ? K_GENERIC : k;
+    }
+    if (op == 0x01) return rt == 0 ? K_BLTZ : rt == 1u ? K_BGEZ : K_LEAVE;
+    if (op == 0x03) return K_LEAVE;
+    if (op == 0x12) return rs & 0x10u ? K_GTE : rs == 0 && rt ? K_MFC2 : rs == 4u ? K_MTC2 : rs == 6u ? K_CTC2 : K_GENERIC;
+    return rt == 0 && ((op >= 0x08 && op <= 0x0F) || (op >= 0x20 && op <= 0x26)) ? K_GENERIC : OTHER[op];
+}
+
+static void decode(decoded_t *d, uint32_t index, uint32_t in) {
+    d->in = in;
+    d->kind = kind_of(in);
+    d->rs = (in >> 21) & 31u;
+    d->rt = (in >> 16) & 31u;
+    d->rd = (in >> 11) & 31u;
+    d->imm = (uint32_t)(int32_t)(int16_t)in;
+    if (d->kind >= K_SLL && d->kind <= K_SRA) d->imm = (in >> 6) & 31u;
+    if (d->kind >= K_ANDI && d->kind <= K_XORI) d->imm = in & 0xFFFFu;
+    if (d->kind == K_LUI) d->imm = in << 16;
+    if (d->kind >= K_BLTZ && d->kind <= K_BGTZ) d->imm = index + 1u + d->imm;
+    if (d->kind == K_J) d->imm = ((in & 0x01FFFFFFu) - RENDERER / 4u);          /* in units of words */
+}
+
+/* Runs from pc until a jump that goes elsewhere, or that calls a function, and returns its
+ * address without executing it. */
+static uint32_t run_renderer(uint8_t* rdram, recomp_context_t* ctx, uint32_t pc, uint32_t *pending) {
+    static decoded_t cache[RENDERER_SIZE / 4u];
+    const uint32_t *const code = (const uint32_t *)(rdram + RENDERER);
+    const uint32_t segment = pc & 0xE0000000u;
+    uint32_t *const r = ctx->r;
+    ps1_cpu_context_t *const cpu = (ps1_cpu_context_t *)ctx;
+    uint32_t i = ((pc & 0x1FFFFFFFu) - RENDERER) / 4u, done = *pending, to;
+    int taken;
+
+    static uint32_t runs = 0;
+    if ((++runs & 7u) == 0) ps1_gpu_present_in_time();
+    for (; i < RENDERER_SIZE / 4u - 1u; i++) {
+        decoded_t *const d = &cache[i];
+        if (d->in != code[i] || !d->in) decode(d, i, code[i]);
+        const uint32_t s = r[d->rs], t = r[d->rt], imm = d->imm;
+        #define ADDRESS() uint32_t ea = s + imm; \
+            if (ps1_racers_maybe_moved(ea) && ps1_racers_on && !(s & 0xFFFFu)) ea = ps1_racers_moved(ea)
+        switch (d->kind) {
+        case K_NOP: break;
+        case K_SLL: r[d->rd] = t << imm; break;
+        case K_SRL: r[d->rd] = t >> imm; break;
+        case K_SRA: r[d->rd] = (uint32_t)((int32_t)t >> imm); break;
+        case K_ADDU: r[d->rd] = s + t; break;
+        case K_SUBU: r[d->rd] = s - t; break;
+        case K_AND: r[d->rd] = s & t; break;
+        case K_OR: r[d->rd] = s | t; break;
+        case K_XOR: r[d->rd] = s ^ t; break;
+        case K_NOR: r[d->rd] = ~(s | t); break;
+        case K_SLT: r[d->rd] = (int32_t)s < (int32_t)t; break;
+        case K_SLTU: r[d->rd] = s < t; break;
+        case K_ADDIU: { ADDRESS(); r[d->rt] = ea; break; }
+        case K_SLTI: r[d->rt] = (int32_t)s < (int32_t)imm; break;
+        case K_SLTIU: r[d->rt] = s < imm; break;
+        case K_ANDI: r[d->rt] = s & imm; break;
+        case K_ORI: r[d->rt] = s | imm; break;
+        case K_XORI: r[d->rt] = s ^ imm; break;
+        case K_LUI: r[d->rt] = imm; break;
+        case K_LB: { ADDRESS(); r[d->rt] = (uint32_t)(int32_t)(int8_t)read8(rdram, ea); break; }
+        case K_LH: { ADDRESS(); r[d->rt] = (uint32_t)(int32_t)(int16_t)read16(rdram, ea); break; }
+        case K_LW: { ADDRESS(); r[d->rt] = read32(rdram, ea); if (ps1_subpixel_on) ps1_subpixel_load(d->rt, ea, r[d->rt]); break; }
+        case K_LBU: { ADDRESS(); r[d->rt] = read8(rdram, ea); break; }
+        case K_LHU: { ADDRESS(); r[d->rt] = read16(rdram, ea); break; }
+        case K_SB: { ADDRESS(); write8(rdram, ea, (uint8_t)t); break; }
+        case K_SH: { ADDRESS(); write16(rdram, ea, (uint16_t)t); break; }
+        case K_SW: { ADDRESS(); write32(rdram, ea, t); if (ps1_subpixel_on) ps1_subpixel_store(d->rt, ea, t); break; }
+        case K_GTE: ps1_gte_command(cpu, d->in); break;
+        case K_MFC2: r[d->rt] = ps1_gte_read_data(cpu, d->rd); if (ps1_subpixel_on) ps1_subpixel_from_gte(d->rt, d->rd, r[d->rt]); break;
+        case K_MTC2: ps1_gte_write_data(cpu, d->rd, t); if (ps1_subpixel_on) ps1_subpixel_to_gte(d->rt, d->rd, t); break;
+        case K_CTC2: ps1_gte_write_control(cpu, d->rd, t); break;
+        case K_LWC2: { ADDRESS(); ps1_gte_write_data(cpu, d->rt, read32(rdram, ea)); break; }
+        case K_SWC2: {
+            ADDRESS();
+            const uint32_t v = ps1_gte_read_data(cpu, d->rt);
+            write32(rdram, ea, v);
+            if (ps1_subpixel_on) ps1_subpixel_store_gte(d->rt, ea, v);
+            break;
+        }
+        case K_BLTZ: taken = (int32_t)s < 0; goto branch;
+        case K_BGEZ: taken = (int32_t)s >= 0; goto branch;
+        case K_BEQ: taken = s == t; goto branch;
+        case K_BNE: taken = s != t; goto branch;
+        case K_BLEZ: taken = (int32_t)s <= 0; goto branch;
+        case K_BGTZ: taken = (int32_t)s > 0; goto branch;
+        case K_J: taken = 1; goto branch;
+        case K_JR:
+            if (((s & 0x1FFFFFFFu) - RENDERER) >= RENDERER_SIZE || (s & 0xE0000003u) != segment) goto leave;
+            to = ((s & 0x1FFFFFFFu) - RENDERER) / 4u;
+            taken = 1;
+            goto slot;
+        case K_LEAVE: goto leave;
+        default: if (!exec_plain(rdram, ctx, d->in)) goto leave; break;
+        }
+        #undef ADDRESS
+        done++;
+        continue;
+
+    branch:
+        to = d->imm;
+        if (taken && to >= RENDERER_SIZE / 4u) goto leave;
+    slot:
+        if (is_branch(code[i + 1u])) goto leave;
+        if (code[i + 1u] && !exec_plain(rdram, ctx, code[i + 1u])) goto leave;
+        done += 2u;
+        if (taken) {
+            ps1_guest_tick(done * CYCLES_PER_INSTR);
+            done = 0;
+            i = to - 1u;
+        } else i++;
+    }
+leave:
+    *pending = done;
+    return segment | (RENDERER + i * 4u);
+}
+
 void ps1_interp_call(uint8_t* rdram, void* ctx_, uint32_t entry_pc)
 {
     recomp_context_t* ctx = (recomp_context_t*)ctx_;
@@ -184,6 +343,7 @@ void ps1_interp_call(uint8_t* rdram, void* ctx_, uint32_t entry_pc)
     if (trace_enabled()) printf("[INTERP] enter %08X sp=%08X ra=%08X\n", pc, r[29], caller_ra);
 
     for (;;) {
+        if ((pc & 0x1FFFFFFFu) - RENDERER < RENDERER_SIZE) pc = run_renderer(rdram, ctx, pc, &pending);
         const uint32_t phys = pc & 0x1FFFFFFFu;
         if (phys >= 0x001FFFFCu) {
             printf("[INTERP] FATAL: pc=%08X outside RAM (entry %08X)\n", pc, entry_pc);

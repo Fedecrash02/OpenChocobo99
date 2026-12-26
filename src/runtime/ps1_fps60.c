@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern bool frame_pacer_behind(void);
 extern void recomp_dispatch_c(uint8_t *rdram, recomp_context_t *ctx, uint32_t addr);
 
 /* Everything the guest can see: main RAM followed by the scratchpad. */
@@ -241,16 +242,18 @@ static void send_frame(void) {
 
 void ps1_fps60_before_draw(uint8_t *rdram, void *ctx) {
     (void)ctx;
+    ps1_gpu_present_in_time();
     if (g_enabled) memcpy(g_before, rdram, sizeof(state_t));
 }
 
 void ps1_fps60_after_draw(uint8_t *rdram, void *context) {
+    ps1_gpu_present_in_time();
     if (!g_enabled) return;
     recomp_context_t *ctx = context;
     memcpy(g_now, rdram, sizeof(state_t));
 
     const uint32_t views = rd32(g_now, VIEW_COUNT);
-    bool ok = g_prev_time && ps1_hw_now() - g_prev_time < PS1_CPU_HZ / 12u && views >= 1u && views <= 2u &&
+    bool ok = !frame_pacer_behind() && g_prev_time && ps1_hw_now() - g_prev_time < PS1_CPU_HZ / 12u && views >= 1u && views <= 2u &&
               rd32(g_prev, VIEW_COUNT) == views;
     for (uint32_t i = 0; ok && i < views; i++) ok = view_is_continuous(VIEWS + i * VIEW_SIZE);
 

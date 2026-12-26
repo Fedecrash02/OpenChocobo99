@@ -37,6 +37,8 @@ void ps1_racers_enable(bool on);        /* not during a race */
  * code loaded from the disc, uses the second: any address of a table. */
 uint32_t ps1_racers_shift(racers_table_t table);
 uint32_t ps1_racers_moved(uint32_t address);
+/* Quick answer for the interpreter: all those tables are between these two addresses. */
+static inline bool ps1_racers_maybe_moved(uint32_t address) { return address - 0x8006F774u < 0x800B2E38u - 0x8006F774u; }
 
 /* ----------------------------------------------------------------- numbers */
 uint32_t ps1_racers_in_grand_prix(void);        /* 6 or 10 */

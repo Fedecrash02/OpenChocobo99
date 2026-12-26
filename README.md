@@ -36,7 +36,8 @@ Every subsystem listed below was validated both through automated tests and real
 - OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
   sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
 - Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)
-- Keyboard, DualShock 4 and DualSense over USB; Memory Card stored as a local file
+- Keyboard; Xbox (XInput), DualShock 4 and DualSense controllers, by USB or Bluetooth, and other USB pads
+  with the usual order of buttons; Memory Card stored as a local file
 - Standalone dark-mode Windows launcher with automatic disc verification and drag & drop
 - All settings can be changed in-game under `OPTIONS > GRAPHICS SET-UP`
 

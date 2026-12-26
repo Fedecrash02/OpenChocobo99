@@ -10,6 +10,7 @@
  * two steps have a surface of their own too. When a graphics option needs the
  * hardware renderer (engine/gpu/hires.h) these surfaces are there, and what goes to
  * the frame buffers is always drawn once more. VRAM never depends on them. */
+#include "ps1_game.h"
 #include "ps1_hw.h"
 #include "ps1_runtime.h"
 #include "ps1_widescreen.h"
@@ -24,6 +25,7 @@
 /* gpu.c: draws an RGBA image of that aspect ratio in the window and swaps buffers. */
 extern void gpu_present_image(const uint32_t *rgba, uint32_t w, uint32_t h, double aspect, double fps);
 extern void frame_pacer_new_image(void);
+extern bool frame_pacer_due(void);
 
 #define VRAM_W 1024u
 #define VRAM_H 512u
@@ -69,6 +71,7 @@ typedef struct {
     bool      to_bottom;                                /* scene that also fills the rows of PS1_WIDE_BOTTOM */
     int32_t   x1, x2, y2;                               /* clip limits */
     bool      hires;                                    /* on a surface of the hardware renderer */
+    bool      unseen;                                   /* see nobody_looks() */
 } target_t;
 static target_t target = { .origin = vram, .pitch = VRAM_W };
 
@@ -78,7 +81,6 @@ static uint8_t  wide_row[VRAM_H];                       /* rows drawn as part of
 /* --60fps: one image is on display, or about to be, while the next is drawn. */
 static struct { uint16_t px[PS1_WIDE_W * VRAM_H]; uint32_t y; bool is_wide; } extra[2];
 static uint32_t extra_next;                             /* the one to draw */
-static bool     extra_uploads;                          /* it replaced textures, put back afterwards */
 static bool     extra_drawing, extra_done, extra_ready; /* ready: extra[!extra_next] goes with the frame on display */
 static uint32_t vblanks_shown;
 
@@ -89,6 +91,17 @@ static bool copy_enabled(void) {
     return (ps1_wide_margin || hires_enabled()) && !extra_drawing && x1 < x2 && x2 < 320 &&
            (hires_enabled() || ps1_widescreen_view() != PS1_VIEW_PLAIN);
 }
+
+/* During a race the hardware renderer shows its own surface, and the game never looks at the
+ * frame buffers: to fill their triangles in VRAM too would be a quarter of the whole work.
+ * If something did look, they would be drawn from then on. */
+static bool looked_at, left_out;
+static bool nobody_looks(void) {
+    const bool yes = !looked_at && hires_enabled() && ps1_game_state() == GAME_STATE_RACE;
+    left_out |= yes;
+    return yes;
+}
+static void look_at(uint32_t x, uint32_t y) { looked_at |= left_out && x < 320 && y < VRAM_H; }
 
 static inline uint16_t *px(uint32_t x, uint32_t y) {
     return &vram[(y & last_row) * VRAM_W + (x & (VRAM_W - 1))];
@@ -351,6 +364,7 @@ static void draw_hires(const paint_t *p, const vertex_t *v, int n) {
         scene &= v[i].depth > 0.0f;
     }
     /* A page inside the frame buffers: VRAM changed there without notice. */
+    if (p->textured) look_at(p->page_x, p->page_y);
     if (p->textured && p->page_x < 320 && p->page_y < VRAM_H) hires_vram_changed(vram, (int32_t)p->page_x, (int32_t)p->page_y, 256, 256);
     if (scene) grow(n == 4 ? (HiresVertex *[]){ &h[0], &h[1], &h[3], &h[2] } : (HiresVertex *[]){ &h[0], &h[1], &h[2] }, n);
     if (!too_large(&v[0], &v[1], &v[2])) hires_triangle(&paint, &h[0]);
@@ -368,7 +382,7 @@ static void draw_triangle(const paint_t *p, const vertex_t *v0, const vertex_t *
     #undef SWAP
     const vertex_t *a = s[0], *b = s[1], *c = s[2];
 
-    if (too_large(a, b, c)) return;
+    if (target.unseen || too_large(a, b, c)) return;
     const int64_t area = (int64_t)(b->x - a->x) * (c->y - a->y) - (int64_t)(c->x - a->x) * (b->y - a->y);
     if (area == 0) return;
     const bool long_edge_left = area > 0;
@@ -763,7 +777,6 @@ static void quick_fill(const uint32_t *p) {
 static void image_arrived(uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
     if (!hires_enabled()) return;
     hires_vram_changed(vram, (int32_t)x, (int32_t)y, (int32_t)w, (int32_t)h);
-    extra_uploads |= extra_drawing;
     if (extra_drawing || x >= 320 || y >= VRAM_H || w * h < 64) return;                 /* the game copies 2 pixels onto themselves as a delay */
     const HiresPaint paint = { .textured = true, .raw = true, .copy = true, .bpp = 2, .u2 = 255, .v2 = 255 };
     hires_target(HIRES_MAIN, 0);
@@ -783,10 +796,46 @@ static void image_arrived(uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
     hires_clip(target.x1, clip_y1(), target.x2, clip_y2());
 }
 
+/* An image between two steps can replace textures: they are put back after it. Few rows
+ * change, out of the megabyte or two of VRAM. */
+static struct { uint32_t x, y, w, h; } replaced[64];
+static uint32_t replaced_count;
+static uint16_t saved_row[VRAM_H * VRAM_BANKS][VRAM_W];
+static bool     row_is_saved[VRAM_H * VRAM_BANKS];
+
+static void save_rows(uint32_t x, uint32_t y, uint32_t w, uint32_t h) {
+    if (!extra_drawing) return;
+    for (uint32_t j = 0; j < h; j++) {
+        const uint32_t to = (y + j) & last_row;
+        if (row_is_saved[to]) continue;
+        row_is_saved[to] = true;
+        memcpy(saved_row[to], px(0, to), sizeof(saved_row[to]));
+    }
+    const uint32_t n = replaced_count++;
+    if (n >= sizeof(replaced) / sizeof(replaced[0])) return;            /* too many: all of VRAM, below */
+    replaced[n].x = x;
+    replaced[n].y = y;
+    replaced[n].w = w;
+    replaced[n].h = h;
+}
+
+static void restore_rows(void) {
+    if (!replaced_count) return;
+    for (uint32_t y = 0; y <= last_row; y++)
+        if (row_is_saved[y]) memcpy(px(0, y), saved_row[y], sizeof(saved_row[y]));
+    memset(row_is_saved, 0, sizeof(row_is_saved));
+    if (replaced_count > sizeof(replaced) / sizeof(replaced[0])) hires_vram_changed(vram, 0, 0, VRAM_W, (int32_t)last_row + 1);
+    else for (uint32_t i = 0; i < replaced_count; i++)
+        hires_vram_changed(vram, (int32_t)replaced[i].x, (int32_t)replaced[i].y, (int32_t)replaced[i].w, (int32_t)replaced[i].h);
+    replaced_count = 0;
+}
+
 static void copy_vram(const uint32_t *p) {
     uint32_t sx, sy, dx, dy, w, h;
     set_rect(p[1], p[3], &sx, &sy, &w, &h);
     set_rect(p[2], p[3], &dx, &dy, &w, &h);
+    save_rows(dx, dy, w, h);
+    if (w * h >= 64) look_at(sx, sy);                   /* see image_arrived() */
     for (uint32_t j = 0; j < h; j++) {
         if (sx < dx) for (uint32_t i = w; i-- > 0;) put_masked(dx + i, dy + j, *px(sx + i, sy + j));
         else for (uint32_t i = 0; i < w; i++) put_masked(dx + i, dy + j, *px(sx + i, sy + j));
@@ -844,7 +893,9 @@ static void execute_packet(void) {
     if (op >= 0x20 && op < 0x80) {
         g.primitives++;
         const bool copy = copy_enabled();
+        target.unseen = copy && nobody_looks();
         if (!packet_ours || !copy) draw_primitive(op, p);
+        target.unseen = false;
         if (copy) {
             select_target(true);
             if (target.menu && op >= 0x40 && op < 0x60) end_row();
@@ -857,12 +908,14 @@ static void execute_packet(void) {
     if (op >= 0xA0 && op < 0xC0) {
         set_rect(p[1], p[2], &g.in.x, &g.in.y, &g.in.w, &g.in.h);
         g.in.cx = g.in.cy = 0;
+        save_rows(g.in.x, g.in.y, g.in.w, g.in.h);
         g.state = GP0_IMAGE_IN;
         g.uploads++;
         return;
     }
     if (op >= 0xC0 && op < 0xE0) {
         set_rect(p[1], p[2], &g.out.x, &g.out.y, &g.out.w, &g.out.h);
+        look_at(g.out.x, g.out.y);
         g.out.cx = g.out.cy = 0;
         g.out_active = true;
         return;
@@ -969,11 +1022,9 @@ uint32_t ps1_gpu_gpuread(void) {
 /* ---------------------------------------------------- images between steps -- */
 
 static uint8_t  saved_state[sizeof(g)];
-static uint16_t saved_vram[VRAM_W * VRAM_H * VRAM_BANKS];
 
 void ps1_gpu_extra_begin(void) {
     memcpy(saved_state, &g, sizeof(g));
-    memcpy(saved_vram, vram, (last_row + 1u) * VRAM_W * sizeof(vram[0]));
     extra_drawing = true;
     row.count = 0;
     g.state = GP0_COMMAND;
@@ -985,9 +1036,7 @@ void ps1_gpu_extra_end(void) {
     extra[extra_next].is_wide = target.margin != 0;
     extra_drawing = false;
     memcpy(&g, saved_state, sizeof(g));
-    memcpy(vram, saved_vram, (last_row + 1u) * VRAM_W * sizeof(vram[0]));
-    if (extra_uploads) hires_vram_changed(vram, 0, 0, VRAM_W, (int32_t)last_row + 1);
-    extra_uploads = false;
+    restore_rows();
     select_target(false);
     extra_done = true;
 }
@@ -1007,6 +1056,8 @@ void ps1_gpu_surfaces_changed(void) {
     was_on = hires_enabled();
     extra_ready = extra_done = false;
     memset(wide_row, 0, sizeof(wide_row));
+    if (left_out) for (uint32_t y = 0; y < 480; y++) memset(px(0, y), 0, 320 * sizeof(vram[0]));      /* black, not an old picture */
+    left_out = false;
     image_arrived(0, 0, 320, 480);
 }
 
@@ -1082,7 +1133,11 @@ uint32_t ps1_gpu_gpustat_read(void) {
 
 /* -------------------------------------------------------------- display -- */
 
+static bool   shown_early;                              /* the picture of the next VBlank */
+static double shown_fps;
+
 static void scan_out(double fps) {
+    shown_fps = fps;
     static uint32_t image[640 * 512];
     static const uint16_t widths[4] = { 256, 320, 512, 640 };
     const uint32_t w = (g.mode & 0x40) ? 368 : widths[g.mode & 3];
@@ -1143,5 +1198,16 @@ static void scan_out(double fps) {
 
 void ps1_gpu_vblank(double fps) {
     g.field ^= 1;
-    scan_out(fps);
+    if (!shown_early) scan_out(fps);
+    shown_early = false;
+}
+
+/* A step of a race lasts two VBlanks, and nearly all the work of the host is before the first,
+ * although its picture was ready since the end of the last step. Called now and then during
+ * that work, this shows it in time: the work can last as long as the whole step. */
+void ps1_gpu_present_in_time(void) {
+    if (shown_early || vblanks_shown || shown_fps <= 0.0 || extra_drawing) return;
+    if (!frame_pacer_due() || ps1_game_state() != GAME_STATE_RACE) return;
+    scan_out(shown_fps);
+    shown_early = true;
 }

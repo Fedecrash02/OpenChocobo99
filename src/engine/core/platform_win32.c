@@ -116,6 +116,7 @@ bool platform_pump_events(void) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
+    input_poll(GetForegroundWindow() == g_hwnd);
     return g_window_running;
 }
 

@@ -132,7 +132,7 @@ $objects = @()
 foreach ($f in $cSources)   { $objects += Invoke-Compile $cc  @('-O2', '-std=c11')   $f }
 foreach ($f in $cppSources) { $objects += Invoke-Compile $cxx @('-O1', '-std=c++17') $f }
 $objects += Invoke-Resource 'game'
-Invoke-Link $cxx $objects $exe @('-lglu32', '-lopengl32', '-lgdi32', '-luser32', '-lshell32', '-lwinmm', '-lm')
+Invoke-Link $cxx $objects $exe @('-lglu32', '-lopengl32', '-lgdi32', '-luser32', '-lshell32', '-lwinmm', '-lhid', '-lm')
 
 $objects = @($launcherShared | ForEach-Object { Join-Path $objDir $_ })
 foreach ($f in $launcherSources) {

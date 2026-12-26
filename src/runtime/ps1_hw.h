@@ -122,6 +122,7 @@ void     ps1_gpu_gp1_write(uint32_t value);
 uint32_t ps1_gpu_gpuread(void);
 uint32_t ps1_gpu_gpustat_read(void);
 void     ps1_gpu_vblank(double fps);        /* field toggle + present, paced at fps */
+void     ps1_gpu_present_in_time(void);     /* in the middle of a long step: see ps1_gpu.c */
 bool     ps1_gpu_is_pal(void);
 const uint16_t *ps1_gpu_vram(void);         /* 1024x512 halfwords, then those of the second bank */
 

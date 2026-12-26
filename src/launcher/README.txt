@@ -15,5 +15,6 @@ characters and of the positions from 7th to 10th, based on its graphics, are add
 Source code and license (GPL-3.0): https://github.com/Fedecrash02/OpenChocobo99
 
 Keyboard: arrows, Z Cross, X Circle, A Square, S Triangle, Q/E L1/R1, 1/2 L2/R2,
-Enter Start, Backspace Select, Esc quits. DualShock 4 and DualSense by USB.
+Enter Start, Backspace Select, Esc quits. Xbox, DualShock 4,
+DualSense and most USB controllers: press a button of the pad to start using it.
 Saves are in saves\, options in settings.ini, messages of the last run in logs\game.log.

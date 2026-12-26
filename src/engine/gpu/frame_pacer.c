@@ -144,11 +144,39 @@ static void wait_until(u64 deadline, u64 freq) {
     }
 }
 
+static u64 g_last, g_period;                    // when the last frame was shown, and how long it should last
+
+bool frame_pacer_due(void) { return g_last && platform_get_ticks() - g_last > g_period * 8u / 10u; }
+
+// With vertical sync a frame that misses its refresh delays all that follow: on a slow
+// computer the race would be in slow motion, and the music with holes. For each refresh lost
+// one frame is not shown, never two in a row. Longer stops are not made up for.
+#define LATE_MOST 4u
+static u32 g_owed;
+static u32 g_behind;                            // frames to go before the last delay is forgotten
+static bool g_skipped;
+
+bool frame_pacer_behind(void) { return g_behind != 0; }
+
+static bool skip_frame(void) {
+    if (!g_owed || g_skipped) return false;
+    g_owed--;
+    return g_skipped = true;
+}
+
+static void count_late(u64 elapsed) {
+    const u32 lasted = (u32)((elapsed + g_period / 2u) / g_period), due = g_skipped ? 2u : 1u;
+    g_skipped = false;
+    if (lasted > due && lasted <= due + LATE_MOST) g_behind = LATE_MOST;
+    if (lasted > due + LATE_MOST) g_owed = 0;
+    else if (lasted > due) g_owed = g_owed + lasted - due < LATE_MOST ? g_owed + lasted - due : LATE_MOST;
+}
+
 void frame_pacer_present(HWND hwnd, HDC hdc, double fps) {
     static HMONITOR monitor = NULL;
     static double known_fps = 0.0, locked_fps = 0.0;
     static u32 interval = 0;
-    static u64 deadline = 0, last = 0;
+    static u64 deadline = 0;
 
     const HMONITOR m = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
     if (!g_display_known || m != monitor || fps != known_fps) {
@@ -156,7 +184,11 @@ void frame_pacer_present(HWND hwnd, HDC hdc, double fps) {
         monitor = m;
         known_fps = fps;
         interval = choose_swap_interval(hwnd, fps, &locked_fps);
+        g_period = (u64)((double)platform_get_freq() / (interval ? locked_fps : fps));
+        g_owed = 0;
     }
+    if (g_behind) g_behind--;
+    if (interval && skip_frame()) return;
 
     const u64 freq = platform_get_freq(), ready = platform_get_ticks();
     if (interval) {
@@ -165,23 +197,25 @@ void frame_pacer_present(HWND hwnd, HDC hdc, double fps) {
         SwapBuffers(hdc);
         wait_until(deadline + (u64)((double)freq / (locked_fps * 1.001)), freq);
         deadline = platform_get_ticks();
+        if (g_last) count_late(deadline - g_last);
     } else {
         const u64 period = (u64)((double)freq / fps);
         deadline += period;
         wait_until(deadline, freq);
         SwapBuffers(hdc);
         // Too late to catch up: start again from here. Waiting for a refresh is not late
-        const u64 late = g_vsync == PACER_VSYNC_ON ? period * 3u / 2u : period / 2u;
+        const u64 late = g_vsync == PACER_VSYNC_ON ? period * 5u / 2u : period * 3u / 2u, over = platform_get_ticks() - deadline;
+        if (over > period && over < period * (LATE_MOST + 1u)) g_behind = LATE_MOST;
         if (platform_get_ticks() > deadline + late) deadline = platform_get_ticks();
     }
     const u64 now = platform_get_ticks();
 
-    if (last) {
-        const double frame_ms = (double)(now - last) * 1000.0 / freq, opengl_ms = (double)g_driver_ticks * 1000.0 / freq;
-        const double work_ms = (double)(ready - last) * 1000.0 / freq - opengl_ms;
+    if (g_last) {
+        const double frame_ms = (double)(now - g_last) * 1000.0 / freq, opengl_ms = (double)g_driver_ticks * 1000.0 / freq;
+        const double work_ms = (double)(ready - g_last) * 1000.0 / freq - opengl_ms;
         rate_frame(frame_ms, work_ms);
         if (g_stats) stat_frame(frame_ms, work_ms, opengl_ms);
     }
     g_driver_ticks = 0;
-    last = now;
+    g_last = now;
 }
