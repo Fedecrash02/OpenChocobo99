@@ -145,6 +145,6 @@ Invoke-Link $cc $objects $launcher @('-municode', '-mwindows', '-s', '-lcomctl32
 # Only what is needed to play. Whatever else is there (saves, settings) is not touched.
 # chocobo-racing.exe contains the program of the game: this folder is not to be shared.
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
-$files = @($launcher, $exe, (Join-Path $src 'launcher/README.txt'))
+$files = @($launcher, $exe, (Join-Path $src 'launcher/README.txt'), (Join-Path $PSScriptRoot 'recomplauncher.json'))
 Copy-Item $files $DistDir -Force
 Write-Host "Ready to play: $DistDir (made from your disc: do not share it)"
