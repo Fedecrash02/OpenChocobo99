@@ -6,6 +6,7 @@
 #include "runtime/ps1_runtime.h"
 #include "settings.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <io.h>
 #include <windows.h>
@@ -45,13 +46,27 @@ static const char* beside_exe(const char* name) {
     return path;
 }
 
+// Path of a file that the game writes: next to the executable, or in the folder that
+// RecompLauncher keeps for it (https://github.com/elripalda/RecompLauncher)
+static const char* in_data(const char* name) {
+    static char path[1024];
+    const char* data = getenv("RECOMPLAUNCHER_DATA");
+    if (!data || !data[0]) return beside_exe(name);
+    snprintf(path, sizeof(path), "%s\\%s", data, name);
+    return path;
+}
+
+// RecompLauncher has a message for the player for this exit code (recomplauncher.json)
+#define EXIT_WRONG_DISC 20
+static bool g_disc_from_recomplauncher = false;
+
 // Started with a double click there is a console that only this program uses: it is
 // closed, and the messages go where the launcher puts them
 static void leave_own_console(void) {
     DWORD process[2];
     if (!GetConsoleWindow() || GetConsoleProcessList(process, 2) != 1) return;
-    CreateDirectoryA(beside_exe("logs"), NULL);
-    if (!freopen(beside_exe("logs\\game.log"), "w", stdout)) return;
+    CreateDirectoryA(in_data("logs"), NULL);
+    if (!freopen(in_data("logs\\game.log"), "w", stdout)) return;
     _dup2(_fileno(stdout), _fileno(stderr));
     FreeConsole();
 }
@@ -59,10 +74,10 @@ static void leave_own_console(void) {
 // settings.ini, the memory card saves\slot1.mcr and the disc chosen in the launcher
 static void set_default_files(void) {
     char disc[MAX_PATH * 4];
-    settings_load(beside_exe("settings.ini"));
-    CreateDirectoryA(beside_exe("saves"), NULL);
-    ps1_memcard_set_path(beside_exe("saves\\slot1.mcr"));
-    GetPrivateProfileStringA("disc", "path", "", disc, sizeof(disc), beside_exe("launcher.ini"));
+    settings_load(in_data("settings.ini"));
+    CreateDirectoryA(in_data("saves"), NULL);
+    ps1_memcard_set_path(in_data("saves\\slot1.mcr"));
+    GetPrivateProfileStringA("disc", "path", "", disc, sizeof(disc), in_data("launcher.ini"));
     if (disc[0]) ps1_cdrom_set_image(disc);
 }
 
@@ -85,12 +100,17 @@ int main(int argc, char** argv) {
 
     set_default_files();
 
+    // Played on a television, with a controller: no window
+    const char* mode = getenv("RECOMPLAUNCHER_MODE");
+    if (mode && strcmp(mode, "bigpicture") == 0) setting_override(SETTING_FULLSCREEN, 1);
+
     // Parse arguments
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--recomp") == 0) {
             // the game always starts: this was needed once
         } else if (strcmp(argv[i], "--disc") == 0 && i + 1 < argc) {
             ps1_cdrom_set_image(argv[++i]);
+            g_disc_from_recomplauncher = getenv("RECOMPLAUNCHER") != NULL;
         } else if (strcmp(argv[i], "--memcard") == 0 && i + 1 < argc) {
             ps1_memcard_set_path(argv[++i]);
         } else if (strcmp(argv[i], "--widescreen") == 0) {
@@ -111,7 +131,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (!asset_path && !ps1_cdrom_init()) return ask_for_disc();
+    if (!asset_path && !ps1_cdrom_init()) return g_disc_from_recomplauncher ? EXIT_WRONG_DISC : ask_for_disc();
 
     // Initialize engine
     EngineConfig config = {
@@ -152,7 +172,7 @@ int main(int argc, char** argv) {
             gpu_shutdown();
             platform_destroy_window();
             engine_destroy(engine);
-            return 1;
+            return g_disc_from_recomplauncher ? EXIT_WRONG_DISC : 1;
         }
 
         printf("[MAIN] PS1 runtime initialized, entering recompiled code\n");

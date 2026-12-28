@@ -66,12 +66,20 @@ static void in_folder(wchar_t *path, size_t size, const wchar_t *name) {
     swprintf(path, size, L"%ls\\%ls", g_folder, name);
 }
 
+/* What the game writes: the same folder, or the one that RecompLauncher keeps for it. */
+static void in_data(wchar_t *path, size_t size, const wchar_t *name) {
+    wchar_t data[MAX_PATH];
+    const DWORD n = GetEnvironmentVariableW(L"RECOMPLAUNCHER_DATA", data, ARRAYSIZE(data));
+    if (n && n < ARRAYSIZE(data)) swprintf(path, size, L"%ls\\%ls", data, name);
+    else in_folder(path, size, name);
+}
+
 /* ---------------------------------------------------------------- settings -- */
 
 static const char *settings_path(void) {
     static char path[MAX_PATH * 3];
     wchar_t wide[MAX_PATH + 32];
-    in_folder(wide, ARRAYSIZE(wide), L"settings.ini");
+    in_data(wide, ARRAYSIZE(wide), L"settings.ini");
     WideCharToMultiByte(CP_ACP, 0, wide, -1, path, sizeof(path), NULL, NULL);
     return path;
 }
@@ -214,9 +222,9 @@ static void play(void) {
 
     wchar_t exe[MAX_PATH + 32], log[MAX_PATH + 32], command[ARRAYSIZE(g_disc) + MAX_PATH + 64];
     in_folder(exe, ARRAYSIZE(exe), L"chocobo-racing.exe");
-    in_folder(log, ARRAYSIZE(log), L"logs");
+    in_data(log, ARRAYSIZE(log), L"logs");
     CreateDirectoryW(log, NULL);
-    in_folder(log, ARRAYSIZE(log), L"logs\\game.log");
+    in_data(log, ARRAYSIZE(log), L"logs\\game.log");
     swprintf(command, ARRAYSIZE(command), L"\"%ls\" --disc \"%ls\"", exe, g_disc);
 
     SECURITY_ATTRIBUTES inherit = { .nLength = sizeof(inherit), .bInheritHandle = TRUE };
@@ -417,7 +425,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR arguments, int
     GetModuleFileNameW(NULL, g_folder, ARRAYSIZE(g_folder));
     wchar_t *slash = wcsrchr(g_folder, L'\\');
     if (slash) *slash = L'\0';
-    in_folder(ini, ARRAYSIZE(ini), L"launcher.ini");
+    in_data(ini, ARRAYSIZE(ini), L"launcher.ini");
     disc_cache_open(ini);
     theme_start();
 
