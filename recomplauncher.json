@@ -1,0 +1,287 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "OpenChocobo99",
+  "repo": "Fedecrash02/OpenChocobo99",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Chocobo Racing disc image, USA release, serial SLUS-00844",
+      "help": "A .bin, with or without its sheet, or an .iso (which loses some of the audio). The European and Japanese releases do not work.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [ "cue", "bin", "iso", "img" ]
+        }
+      ],
+      "check": {
+        "iso9660": "SLUS_008.44",
+        "ids": [ "SLUS-00844" ]
+      },
+      "dumps": [
+        { "name": "USA", "size": 364955136, "crc32": "61bf4956" }
+      ]
+    }
+  ],
+  "start": {
+    "program": [ "chocobo-racing.exe" ],
+    "args": [ "--disc", "{input:game}" ],
+    "opens": "game"
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [ { "path": "{data}/settings.ini" } ]
+    }
+  ],
+  "saves": [ "{data}/saves" ],
+  "folders": {
+    "saves": [ { "path": "{data}/saves" } ],
+    "logs": [ { "path": "{data}/logs" } ]
+  },
+  "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "help": "The memory card of the game (slot1.mcr).", "open": "saves" }
+  ],
+  "exit_codes": { "20": "This is not a disc image of the USA release of Chocobo Racing (SLUS-00844), or it was moved. Pick it again on the game's page." },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": { "opengl": "3.3" }
+    }
+  },
+  "groups": [
+    { "id": "Advanced", "advanced": true }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Display",
+      "help": "Fill the whole screen, without a window. Big Picture mode is always fullscreen.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/fullscreen": "Off" } },
+        { "label": "On", "set": { "graphics/fullscreen": "On" } }
+      ],
+      "defaults": { "graphics/fullscreen": "Off" }
+    },
+    {
+      "id": "aspect-ratio",
+      "label": "Aspect Ratio",
+      "group": "Display",
+      "help": "4:3 is the shape of the console's picture. 16:9 and 16:10 give a wider view.",
+      "choices": [
+        { "label": "4:3", "set": { "graphics/aspect_ratio": "4:3" } },
+        { "label": "16:9", "set": { "graphics/aspect_ratio": "16:9" } },
+        { "label": "16:10", "set": { "graphics/aspect_ratio": "16:10" } }
+      ],
+      "defaults": { "graphics/aspect_ratio": "16:9" }
+    },
+    {
+      "id": "fps",
+      "label": "Frame Rate",
+      "group": "Display",
+      "help": "30 is the console's own. 60 makes races and menus smoother.",
+      "choices": [
+        { "label": "30 FPS", "set": { "graphics/fps": "30" } },
+        { "label": "60 FPS", "set": { "graphics/fps": "60" } }
+      ],
+      "defaults": { "graphics/fps": "60" }
+    },
+    {
+      "id": "render-scale",
+      "label": "Render Scale",
+      "group": "Display",
+      "help": "Resolution of the picture. Native is that of the window.",
+      "choices": [
+        { "label": "Original", "set": { "graphics/render_scale": "Original" } },
+        { "label": "2x", "set": { "graphics/render_scale": "2x" } },
+        { "label": "4x", "set": { "graphics/render_scale": "4x" } },
+        { "label": "Native", "set": { "graphics/render_scale": "Native" } }
+      ],
+      "defaults": { "graphics/render_scale": "Native" }
+    },
+    {
+      "id": "increase-draw-distance",
+      "label": "Increase Draw Distance",
+      "group": "Display",
+      "help": "Show the scenery of the courses as far as it goes. Needs a faster processor.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/increase_draw_distance": "Off" } },
+        { "label": "On", "set": { "graphics/increase_draw_distance": "On" } }
+      ],
+      "defaults": { "graphics/increase_draw_distance": "On" }
+    },
+    {
+      "id": "texture-filter",
+      "label": "Texture Filter",
+      "group": "Display",
+      "help": "Nearest keeps the pixels of the textures sharp. Bilinear softens the scenery.",
+      "choices": [
+        { "label": "Nearest", "set": { "graphics/texture_filter": "Nearest" } },
+        { "label": "Bilinear", "set": { "graphics/texture_filter": "Bilinear" } }
+      ],
+      "defaults": { "graphics/texture_filter": "Bilinear" }
+    },
+    {
+      "id": "anisotropic-filtering",
+      "label": "Anisotropic Filtering",
+      "group": "Display",
+      "help": "Cleaner textures on the road and on distant surfaces.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/anisotropic_filtering": "Off" } },
+        { "label": "2x", "set": { "graphics/anisotropic_filtering": "2x" } },
+        { "label": "4x", "set": { "graphics/anisotropic_filtering": "4x" } },
+        { "label": "8x", "set": { "graphics/anisotropic_filtering": "8x" } },
+        { "label": "16x", "set": { "graphics/anisotropic_filtering": "16x" } }
+      ],
+      "defaults": { "graphics/anisotropic_filtering": "16x" }
+    },
+    {
+      "id": "fxaa",
+      "label": "FXAA Anti-Aliasing",
+      "group": "Display",
+      "help": "Smooth the jagged edges of the scenery. Texts stay sharp.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/fxaa": "Off" } },
+        { "label": "On", "set": { "graphics/fxaa": "On" } }
+      ],
+      "defaults": { "graphics/fxaa": "On" }
+    },
+    {
+      "id": "crt-scanlines",
+      "label": "CRT / Scanlines",
+      "group": "Display",
+      "help": "The lines and the phosphors of an old television.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/crt_scanlines": "Off" } },
+        { "label": "Light", "set": { "graphics/crt_scanlines": "Light" } },
+        { "label": "Strong", "set": { "graphics/crt_scanlines": "Strong" } }
+      ],
+      "defaults": { "graphics/crt_scanlines": "Off" }
+    },
+    {
+      "id": "10-racers",
+      "label": "10 Racers",
+      "group": "Game",
+      "help": "Ten racers in the Grand Prix instead of six.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/10_racers": "Off" } },
+        { "label": "On", "set": { "graphics/10_racers": "On" } }
+      ],
+      "defaults": { "graphics/10_racers": "On" }
+    },
+    {
+      "id": "unlock-all",
+      "label": "Unlock All",
+      "group": "Game",
+      "help": "All racers and courses, and Mirror Mode. The memory card does not change.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/unlock_all": "Off" } },
+        { "label": "On", "set": { "graphics/unlock_all": "On" } }
+      ],
+      "defaults": { "graphics/unlock_all": "Off" }
+    },
+    {
+      "id": "fast-loading",
+      "label": "Fast Loading",
+      "group": "Game",
+      "help": "Do not wait for the drive of the console.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/fast_loading": "Off" } },
+        { "label": "On", "set": { "graphics/fast_loading": "On" } }
+      ],
+      "defaults": { "graphics/fast_loading": "On" }
+    },
+    {
+      "id": "analog-steering",
+      "label": "Analog Steering",
+      "group": "Game",
+      "help": "Steer with the left stick of the controller.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/analog_steering": "Off" } },
+        { "label": "On", "set": { "graphics/analog_steering": "On" } }
+      ],
+      "defaults": { "graphics/analog_steering": "On" }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync / Frame Pacer",
+      "group": "Advanced",
+      "help": "Auto is for 60, 120 and 240 Hz screens. On is for 144, 165 Hz or a variable rate.",
+      "choices": [
+        { "label": "Auto", "set": { "graphics/vsync": "Auto" } },
+        { "label": "On", "set": { "graphics/vsync": "On" } },
+        { "label": "Off", "set": { "graphics/vsync": "Off" } }
+      ],
+      "defaults": { "graphics/vsync": "Auto" }
+    },
+    {
+      "id": "hud-position",
+      "label": "HUD Position",
+      "group": "Advanced",
+      "help": "In wide races: at the sides of the screen, or closer to the middle.",
+      "choices": [
+        { "label": "Wide", "set": { "graphics/hud_position": "Wide" } },
+        { "label": "4:3", "set": { "graphics/hud_position": "4:3" } }
+      ],
+      "defaults": { "graphics/hud_position": "Wide" }
+    },
+    {
+      "id": "integer-scaling",
+      "label": "Integer Scaling",
+      "group": "Advanced",
+      "help": "Pixels all of the same size, with Render Scale on Original.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/integer_scaling": "Off" } },
+        { "label": "On", "set": { "graphics/integer_scaling": "On" } }
+      ],
+      "defaults": { "graphics/integer_scaling": "Off" }
+    },
+    {
+      "id": "smooth-scaling",
+      "label": "Smooth Scaling",
+      "group": "Advanced",
+      "help": "Soften the pixels when the picture is enlarged to fit the window.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/smooth_scaling": "Off" } },
+        { "label": "On", "set": { "graphics/smooth_scaling": "On" } }
+      ],
+      "defaults": { "graphics/smooth_scaling": "On" }
+    },
+    {
+      "id": "subpixel-precision",
+      "label": "Sub-pixel Precision",
+      "group": "Advanced",
+      "help": "Steady scenery, without wobbling edges and bent textures.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/subpixel_precision": "Off" } },
+        { "label": "On", "set": { "graphics/subpixel_precision": "On" } }
+      ],
+      "defaults": { "graphics/subpixel_precision": "On" }
+    },
+    {
+      "id": "dithering",
+      "label": "Dithering",
+      "group": "Advanced",
+      "help": "On gives the dotted shades of the console, Off smooth shades of colour.",
+      "choices": [
+        { "label": "On", "set": { "graphics/dithering": "On" } },
+        { "label": "Off", "set": { "graphics/dithering": "Off" } }
+      ],
+      "defaults": { "graphics/dithering": "Off" }
+    },
+    {
+      "id": "fps-counter",
+      "label": "FPS Counter",
+      "group": "Advanced",
+      "help": "Images per second, and the time that the game takes for each.",
+      "choices": [
+        { "label": "Off", "set": { "graphics/fps_counter": "Off" } },
+        { "label": "On", "set": { "graphics/fps_counter": "On" } }
+      ],
+      "defaults": { "graphics/fps_counter": "Off" }
+    }
+  ]
+}
