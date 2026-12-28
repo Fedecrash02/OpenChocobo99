@@ -1,5 +1,7 @@
 # OpenChocobo99
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 An unofficial native port of *Chocobo Racing* (PlayStation, USA, SLUS-008.44) to Windows.
 The program of the game is translated to C++ from your own disc (static recompilation);
 the hardware of the console is written from scratch around it.
@@ -49,6 +51,10 @@ No compilation or extra runtimes required:
 2. Run **`ChocoboRacingLauncher.exe`**.
 3. Click **Browse...** (or drag and drop directly onto the window) and select your legal *Chocobo Racing (USA)* `.bin` file.
 4. Once verified, click **PLAY**.
+
+The release also works with [RecompLauncher](https://recomplauncher.com): it asks for the disc
+image, shows the settings and starts the game directly. Saves, settings and logs are then in the
+`recompdata` folder instead of next to the program.
 
 No PlayStation BIOS is required. The disc is verified by the MD5 of its program (name and contents of `SLUS_008.44`), the same hash used by RetroAchievements: `dbddd86cda9d33ad59ac62955d1b7871` (this is not the MD5 of the entire `.bin` file).
 
