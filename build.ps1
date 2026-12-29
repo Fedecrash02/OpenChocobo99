@@ -70,6 +70,7 @@ $cSources = @(
     'runtime/ps1_graphics_menu.c'
     'runtime/ps1_unlock.c'
     'runtime/ps1_racers.c'
+    'runtime/ps1_speed_unit.c'
     'runtime/ps1_racers_results.c'
     'runtime/mips_interp.c'
 )

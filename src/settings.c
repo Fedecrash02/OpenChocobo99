@@ -8,6 +8,7 @@
 #include "runtime/ps1_fps60.h"
 #include "runtime/ps1_hw.h"
 #include "runtime/ps1_racers.h"
+#include "runtime/ps1_speed_unit.h"
 #include "runtime/ps1_subpixel.h"
 #include "runtime/ps1_unlock.h"
 #include "runtime/ps1_widescreen.h"
@@ -65,6 +66,7 @@ void settings_apply(void) {
     platform_set_fullscreen(g_value[SETTING_FULLSCREEN]);
     ps1_fps60_enable(g_value[SETTING_FPS]);
     ps1_widescreen_format((ps1_format_t)g_value[SETTING_ASPECT]);
+    ps1_speed_unit_enable(g_value[SETTING_SPEED_UNIT]);
     ps1_draw_distance_enable(g_value[SETTING_DRAW_DISTANCE]);
     ps1_widescreen_wide_hud(g_value[SETTING_HUD] == 0);
     ps1_widescreen_full_height(!g_original);

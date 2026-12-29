@@ -7,6 +7,7 @@ top_of_file +2 -7
 +#include "fmt_stub.h"
 +#include "ps1_runtime_macros.h"
 +#include "ps1_widescreen.h"  // PORT HOOK
++#include "ps1_speed_unit.h"  // PORT HOOK
 +#include "ps1_fps60.h"  // PORT HOOK
 +#include "ps1_hw.h"  // PORT HOOK
 +#include "ps1_draw_distance.h"  // PORT HOOK
@@ -416,6 +417,9 @@ func_8002FF24 +98
 
 func_8002FF24 +165
 +    ctx->r5 = ps1_racers_result_rows(ctx->r5); // PORT HOOK (10 Racers)
+
+func_80030294 +212
++    ctx->r5 = ps1_speed_unit_shown(ctx->r2, ctx->r5); // PORT HOOK (Speed Unit)
 
 func_80030294 +236
 +    ps1_racers_place_mark(ctx->r4, ctx->r3); // PORT HOOK (10 Racers)

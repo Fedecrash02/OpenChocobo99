@@ -79,6 +79,17 @@
       "defaults": { "graphics/aspect_ratio": "16:9" }
     },
     {
+      "id": "speed-unit",
+      "label": "Speed Unit",
+      "group": "Display",
+      "help": "The speed shown during a race: miles or kilometres per hour.",
+      "choices": [
+        { "label": "mph", "set": { "graphics/speed_unit": "mph" } },
+        { "label": "km/h", "set": { "graphics/speed_unit": "km/h" } }
+      ],
+      "defaults": { "graphics/speed_unit": "mph" }
+    },
+    {
       "id": "fps",
       "label": "Frame Rate",
       "group": "Display",

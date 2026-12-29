@@ -37,6 +37,7 @@ Every subsystem listed below was validated both through automated tests and real
   players: with Unlock All, most of the hidden characters can be rivals too. The other modes keep their number of racers
 - OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
   sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
+- Speed in mph or km/h (`Speed Unit` in the settings)
 - Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)
 - Keyboard; Xbox (XInput), DualShock 4 and DualSense controllers, by USB or Bluetooth, and other USB pads
   with the usual order of buttons; Memory Card stored as a local file
