@@ -25,7 +25,7 @@ static const setting_info_t INFO[SETTING_COUNT] = {
     [SETTING_DITHERING]     = { "dithering", "Dithering", { "On", "Off" }, 1, { "On: dotted shades, as on the console.", "Off: smooth shades of colour." }, true },
     [SETTING_DRAW_DISTANCE] = { "increase_draw_distance", "Increase Draw Distance", OFF_ON, 1, { "Show the scenery of the courses", "as far as it goes." }, false },
     [SETTING_ANALOG]        = { "analog_steering", "Analog Steering", OFF_ON, 1, { "Steer with the left stick", "of the controller." }, false },
-    [SETTING_FAST_LOADING]  = { "fast_loading", "Fast Loading", OFF_ON, 1, { "Do not wait for the drive", "of the console." }, false },
+    [SETTING_FAST_LOADING]  = { "fast_loading", "Fast Loading", { "Off", "On", "Remove" }, 1, { "On: do not wait for the drive.", "Remove: no loading screen either." }, false },
     [SETTING_UNLOCK]        = { "unlock_all", "Unlock All", OFF_ON, 0, { "All racers and courses, MIRROR MODE.", "The memory card does not change." }, false },
     [SETTING_RACERS]        = { "10_racers", "10 Racers", OFF_ON, 1, { "Ten racers in the Grand Prix.", "With Unlock All, hidden rivals too." }, false },
 };

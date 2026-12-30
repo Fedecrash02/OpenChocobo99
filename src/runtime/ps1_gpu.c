@@ -148,12 +148,17 @@ static vertex_t make_vertex(uint32_t pos, uint32_t color) {
 }
 
 /* The exact coordinates that came with word i of the packet, if any. */
+static bool     packet_sprite;                          /* the packet being received is one */
 static ps1_precise_t packet_precise[16];
 static uint16_t      packet_known;              /* bit i: packet_precise[i] is valid */
 
 static void add_precision(vertex_t *v, uint32_t i) {
     if (!(packet_known >> i & 1)) return;
     const float dx = packet_precise[i].x - (float)sext11(g.packet[i]), dy = packet_precise[i].y - (float)sext11(g.packet[i] >> 16);
+    if (packet_sprite) {                                /* flat: it has no perspective */
+        if (fabsf(dx) <= PS1_SPRITE_ROUNDING && fabsf(dy) <= PS1_SPRITE_ROUNDING) { v->dx = dx; v->dy = dy; }
+        return;
+    }
     if (dx <= -1.5f || dx >= 1.5f || dy <= -1.5f || dy >= 1.5f) return;     /* clamped by the GTE */
     v->dx = dx;
     v->dy = dy;
@@ -290,7 +295,6 @@ enum { PRIMITIVES = 0x80112000, PRIMITIVES_SIZE = 2 * 0x1B000, PRIMITIVE_PTR = 0
 static uint8_t  sprite_words[2][PRIMITIVES_SIZE / 4];
 static uint8_t *sprite_set = sprite_words[0];
 static uint32_t sprite_start;
-static bool     packet_sprite;                          /* the packet being received is one */
 
 void ps1_gpu_sprites_clear(bool between) {
     sprite_set = sprite_words[between];
@@ -304,6 +308,7 @@ void ps1_gpu_sprite_begin(void) { sprite_start = ps1_mem_read32(NULL, PRIMITIVE_
 void ps1_gpu_sprite_end(void) {
     const uint32_t end = ps1_mem_read32(NULL, PRIMITIVE_PTR) - PRIMITIVES;
     if (hires_enabled() && sprite_start < end && end <= PRIMITIVES_SIZE) memset(sprite_set + sprite_start / 4u, 1, (end - sprite_start) / 4u);
+    ps1_subpixel_sprite_done();
 }
 static bool is_sprite(uint32_t addr) {
     const uint32_t at = (addr | 0x80000000u) - PRIMITIVES;
@@ -1196,8 +1201,19 @@ static void scan_out(double fps) {
     gpu_present_image(image, w, h, 4.0 / 3.0, fps);
 }
 
+/* "Now Loading": the game draws it from a function of its own at every VBlank. Without that
+ * screen nothing is shown meanwhile, so nothing waits for the display either, and the loading
+ * lasts as long as this computer needs: the black picture before it stays for an instant. */
+static bool remove_loading;
+void ps1_gpu_remove_loading(bool on) { remove_loading = on; }
+bool ps1_gpu_loading_removed(void) {
+    enum { VBLANK_FUNCTION = 0x8007205C, NOW_LOADING = 0x80012784 };
+    return remove_loading && ps1_mem_read32(NULL, VBLANK_FUNCTION) == NOW_LOADING;
+}
+
 void ps1_gpu_vblank(double fps) {
     g.field ^= 1;
+    if (ps1_gpu_loading_removed()) { shown_early = false; return; }
     if (!shown_early) scan_out(fps);
     shown_early = false;
 }

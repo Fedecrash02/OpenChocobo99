@@ -60,6 +60,8 @@ uint64_t ps1_cdrom_next_event(void);
 void     ps1_cdrom_run(uint64_t now);
 void     ps1_cdrom_fast_loading(bool on);   /* data is ready at once; movies and speech keep their pace */
 bool     ps1_cdrom_is_fast(void);
+void     ps1_gpu_remove_loading(bool on);   /* the screen "Now Loading" is not shown, nor waited for */
+bool     ps1_gpu_loading_removed(void);     /* it would be there now */
 
 /* ps1_mdec.c */
 void     ps1_mdec_write_data(uint32_t value);

@@ -210,6 +210,7 @@ static struct {
     uint64_t sector_due;
     uint8_t  data[RAW_SECTOR];          /* sector announced by the last INT1 */
     uint16_t fifo_pos, fifo_end;
+    uint64_t unread_until;              /* Fast Loading: the game has not read it yet, wait no longer than this */
     uint8_t  last_header[8];
 
     bool     muted;
@@ -404,6 +405,13 @@ static void sector_event(void) {
     cd.sector_due = ps1_hw_now();
 }
 
+/* The game acknowledges INT1 first and reads the sector afterwards. The console leaves it a
+ * whole sector of time; with Fast Loading the next one, already there, would take its place:
+ * CdRead found the wrong header and tried again, and what it left in memory was mixed up. */
+static uint64_t sector_time(void) {
+    return is_fast() && cd.unread_until > cd.sector_due ? cd.unread_until : cd.sector_due;
+}
+
 void ps1_cdrom_run(uint64_t now) {
     while (cd.reading && now >= cd.next_sector) sector_event();
     if (cd.irq_flag) return;                                             /* wait for the ack */
@@ -411,10 +419,11 @@ void ps1_cdrom_run(uint64_t now) {
         response_t r = cd.queue[0];
         memmove(cd.queue, cd.queue + 1, sizeof(r) * (size_t)--cd.queued);
         raise_int(r.irq, r.data, r.len);
-    } else if (!cd.queued && cd.sector_pending && now >= cd.sector_due) {
+    } else if (!cd.queued && cd.sector_pending && now >= sector_time()) {
         memcpy(cd.data, cd.sector, RAW_SECTOR);
         cd.sector_pending = false;
         cd.delivered++;
+        cd.unread_until = now + SECTOR_1X / 2;
         raise_int(1, &cd.stat, 1);
     }
 }
@@ -423,13 +432,15 @@ uint64_t ps1_cdrom_next_event(void) {
     uint64_t t = cd.reading ? cd.next_sector : PS1_NO_EVENT;
     if (!cd.irq_flag) {
         if (cd.queued) { if (cd.queue[0].due < t) t = cd.queue[0].due; }
-        else if (cd.sector_pending && cd.sector_due < t) t = cd.sector_due;
+        else if (cd.sector_pending && sector_time() < t) t = sector_time();
     }
     return t;
 }
 
 static uint8_t fifo_byte(void) {
-    return cd.fifo_pos < cd.fifo_end ? cd.data[cd.fifo_pos++] : 0;
+    if (cd.fifo_pos >= cd.fifo_end) return 0;
+    if (cd.fifo_pos == 24 + USER_SECTOR - 1) cd.unread_until = 0;       /* what follows is error correction */
+    return cd.data[cd.fifo_pos++];
 }
 
 uint32_t ps1_cdrom_dma_read(void) {

@@ -1,6 +1,6 @@
 #ifndef PS1_RACERS_H
 #define PS1_RACERS_H
-/* "10 Racers": a Grand Prix with ten racers instead of six.
+/* "10 Racers": a Grand Prix, watched or played, with ten racers instead of six.
  *
  * The game keeps what it knows about each racer in arrays of six, one after the other, so
  * four more need arrays elsewhere: with the option on they are in kernel RAM that nobody
@@ -46,6 +46,7 @@ uint32_t ps1_racers_max(void);                  /* entries of the tables: 6 or 1
 uint32_t ps1_racers_more(uint32_t each);        /* for the racers after the sixth of this race */
 #define PS1_RACER_WIDGETS 11                    /* most pieces of the HUD that each needs: a row of the results */
 void     ps1_racers_rivals(uint32_t *count, uint32_t *list);     /* who can be a rival: the list of the game, or ours */
+void     ps1_racers_spectator(uint8_t *rdram, void *ctx, uint32_t fn);  /* Spectator Mode: fn draws the last four */
 
 uint32_t ps1_racers_list(uint32_t stack);       /* an array of pointers to the racers */
 uint32_t ps1_racers_points(uint32_t rank, uint32_t points);     /* that a race gives */

@@ -53,11 +53,12 @@ Every subsystem listed below was validated both through automated tests and real
 
 - 16:9 and 16:10 widescreen races, menus and story, with the HUD anchored to the sides; 60 FPS races and menus
 - Grand Prix with 10 racers instead of 6 (on by default, `10 Racers` in the settings), for one or two
-  players: with Unlock All, most of the hidden characters can be rivals too. The other modes keep their number of racers
+  players or in Spectator Mode (choose up to six, the others join at random): with Unlock All, most of the
+  hidden characters can take part too. The other modes keep their number of racers
 - OpenGL 3.3 renderer: native resolution, bilinear and anisotropic filtering, FXAA,
   sub-pixel precision, nearest-neighbor sprites; or the original software rasteriser
 - Speed in mph or km/h (`Speed Unit` in the settings)
-- Longer draw distance, fast loading, optional CRT scanlines, and an Unlock All toggle (RAM-only)
+- Longer draw distance, fast loading (or no loading screen at all), optional CRT scanlines, and an Unlock All toggle (RAM-only)
 - Keyboard; Xbox (XInput), DualShock 4 and DualSense controllers, by USB or Bluetooth, and other USB pads
   with the usual order of buttons; Memory Card stored as a local file
 - Standalone dark-mode Windows launcher with automatic disc verification and drag & drop

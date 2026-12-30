@@ -198,10 +198,11 @@
       "id": "fast-loading",
       "label": "Fast Loading",
       "group": "Game",
-      "help": "Do not wait for the drive of the console.",
+      "help": "On: do not wait for the drive of the console. Remove: no loading screen either.",
       "choices": [
         { "label": "Off", "set": { "graphics/fast_loading": "Off" } },
-        { "label": "On", "set": { "graphics/fast_loading": "On" } }
+        { "label": "On", "set": { "graphics/fast_loading": "On" } },
+        { "label": "Remove", "set": { "graphics/fast_loading": "Remove" } }
       ],
       "defaults": { "graphics/fast_loading": "On" }
     },

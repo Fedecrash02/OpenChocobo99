@@ -96,9 +96,9 @@ bool ps1_racers_owns(uint32_t pointer) { return pointer >= COPIES && pointer < C
 
 /* ----------------------------------------------------------------- numbers -- */
 
-enum { RACER_COUNT = 0x8007AE34, DEMO = 0x8007AFAB, REPLAY = 0x8007AFAE };
+enum { RACER_COUNT = 0x8007AE34, DEMO = 0x8007AFAB, CHOSEN = 0x8007AE42 };
 
-uint32_t ps1_racers_in_grand_prix(void) { return ps1_racers_on && !rd8(DEMO) && !rd8(REPLAY) ? MOST : ORIGINAL; }
+uint32_t ps1_racers_in_grand_prix(void) { return ps1_racers_on && !rd8(DEMO) ? MOST : ORIGINAL; }
 uint32_t ps1_racers_max(void) { return ps1_racers_on ? MOST : ORIGINAL; }
 
 static uint32_t after_sixth(void) {
@@ -124,6 +124,21 @@ void ps1_racers_rivals(uint32_t *count, uint32_t *list) {
         if (i != CACTUAR && i != SS_INVINCIBLE && i != JACK) ps1_mem_write8(NULL, RIVALS + rivals++, (uint8_t)i);
     *count = rivals;
     *list = RIVALS;
+}
+
+/* Spectator Mode: six at most are chosen in the menu, or drawn there. The function that
+ * draws the rivals leaves out who is already in and goes on from the seventh. */
+void ps1_racers_spectator(uint8_t *rdram, void *context, uint32_t fn) {
+    recomp_context_t *ctx = context;
+    uint32_t count = 0, list = 0;
+    ps1_racers_rivals(&count, &list);
+    if (!count) return;
+    const uint32_t chosen = rd8(CHOSEN);
+    ps1_mem_write8(NULL, CHOSEN, ORIGINAL);
+    ctx->r4 = count;
+    ctx->r5 = list;
+    recomp_dispatch_c(rdram, ctx, fn);
+    ps1_mem_write8(NULL, CHOSEN, (uint8_t)chosen);
 }
 
 uint32_t ps1_racers_list(uint32_t stack) { return after_sixth() ? (uint32_t)LIST : stack; }

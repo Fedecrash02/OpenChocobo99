@@ -14,6 +14,7 @@ top_of_file +2 -7
 +#include "ps1_graphics_menu.h"  // PORT HOOK
 +#include "ps1_unlock.h"  // PORT HOOK
 +#include "ps1_racers.h"  // PORT HOOK
++#include "ps1_subpixel.h"  // PORT HOOK
 +
 +typedef struct recomp_context recomp_context;
 
@@ -114,6 +115,9 @@ func_80026B00 +5
 
 func_80026B88 +108
 +    ctx->r2 = ps1_racers_in_grand_prix(); // PORT HOOK (10 Racers): was 6
+
+func_80026B88 +128 -1
++@{0:7}@{17:27}{ ps1_racers_spectator(rdram, ctx, 0x800267CC);@{52:69} } // PORT HOOK (10 Racers): was only the jump
 
 func_80026B88 +132 -1
 +@{0:14}ps1_unlock_secrets(@{14:66}); // PORT HOOK (Unlock All)
@@ -241,11 +245,20 @@ func_80028C20 +207
 func_80028C20 +216
 +    ctx->r2 += ps1_widescreen_widget_y(ctx->r17); // PORT HOOK (--widescreen)
 
+func_80028C20 +229
++    ps1_gpu_sprite_begin(); // PORT HOOK (Texture Filter): sharp when it turns too
+
+func_80028C20 +230
++    ps1_gpu_sprite_end(); // PORT HOOK (Texture Filter)
+
 func_80028C20 +264 -1
 +@{0:14}ps1_racers_image_page(ctx->r3, ctx->r2, MEM_READ16(ctx, (@{26:42}0) + 4)); // PORT HOOK (10 Racers): was a sum
 
 func_800291E4 +542 -1
 +@{0:14}ps1_racers_polygon_page@{56:65}, ctx->r2); // PORT HOOK (10 Racers): was a sum
+
+func_800291E4 +558
++    ps1_subpixel_sprite(ctx->r4, ctx->r30 - 4u, MEM_READ32(ctx, (int32_t)(ctx->r29) + 152), ctx->r14); // PORT HOOK (Sub-pixel Precision)
 
 func_80029C1C +40 -1
 +@{0:36}ps1_draw_distance_sprites()@{41:51} // PORT HOOK (draw distance): was 18001
@@ -263,6 +276,7 @@ func_80029C1C +211
 +    ps1_widescreen_sprite_end(ctx->r18); // PORT HOOK (--widescreen)
 
 func_80029C1C +256
++    ps1_subpixel_sprite_at(ctx->r29 + 16u, ctx->r18 + 232u); // PORT HOOK (Sub-pixel Precision)
 +    ps1_gpu_sprite_begin(); // PORT HOOK (Texture Filter)
 
 func_80029C1C +257

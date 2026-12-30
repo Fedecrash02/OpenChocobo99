@@ -109,7 +109,7 @@ static const char* const DRAW_FS =
     "    bool textured = (flags & 1u) != 0u, raw = (flags & 2u) != 0u, semi = (flags & 4u) != 0u;\n"
     "    bool dither = (flags & 8u) != 0u, copy = (flags & 16u) != 0u, sharp = copy || (flags & 128u) != 0u;\n"
     "    uint blend = (flags >> 5) & 3u;\n"
-    "    vec3 c = v_color;\n"
+    "    vec3 c = v_color; float covered = 1.0;\n"
     "    if (textured) {\n"
          // The console samples at the corner of a pixel and rounds to the nearest texel
     "        vec2 dx = dFdx(v_uv), dy = dFdy(v_uv);\n"
@@ -125,7 +125,16 @@ static const char* const DRAW_FS =
     "            add(p, (1.0 - f.x) * (1.0 - f.y), false, sum, seen, stp); add(p + vec2(1, 0), f.x * (1.0 - f.y), false, sum, seen, stp);\n"
     "            add(p + vec2(0, 1), (1.0 - f.x) * f.y, false, sum, seen, stp); add(p + vec2(1, 1), f.x * f.y, false, sum, seen, stp);\n"
     "        }\n"
-    "        if (seen * 2.0 < float(n) || seen == 0.0) discard;\n"
+         // A sprite far away is smaller than its image: every pixel is the average of the texels under
+         // it, borders included. Larger than its image, it keeps its pixels sharp
+    "        if (sharp && !copy && !semi && (dot(dx, dx) > 1.1 || dot(dy, dy) > 1.1)) {\n"
+    "            ivec2 k = clamp(ivec2(ceil(vec2(length(dx), length(dy)) * 2.0)), ivec2(1), ivec2(8));\n"
+    "            sum = vec3(0.0); seen = 0.0;\n"
+    "            for (int j = 0; j < k.y; j++) for (int i = 0; i < k.x; i++)\n"
+    "                add(v_uv + 0.5 + dx * ((float(i) + 0.5) / float(k.x) - 0.5) + dy * ((float(j) + 0.5) / float(k.y) - 0.5), 1.0, false, sum, seen, stp);\n"
+    "            covered = seen / float(k.x * k.y); n = 1; seen = max(seen, 0.0001); if (covered < 0.02) discard;\n"
+    "        }\n"
+    "        else if (seen * 2.0 < float(n) || seen == 0.0) discard;\n"
     "        semi = semi && stp * 2.0 >= seen;\n"
     "        c = sum / seen;\n"
     "        c = raw || copy ? c * (255.0 / 31.0) : u_dither != 0 ? floor(c * v_color / 16.0) : c * v_color * (255.0 / (31.0 * 128.0));\n"
@@ -139,8 +148,8 @@ static const char* const DRAW_FS =
     "    if (semi && blend == 0u) c *= 0.5;\n"
     "    if (semi && blend == 3u) c *= 0.25;\n"
          // Alpha tells FXAA what it may touch; what is semi-transparent leaves it as it was
-    "    o_color = vec4(c, semi || sharp ? 0.0 : 1.0);\n"
-    "    o_factor = vec4(vec3(!semi ? 0.0 : blend == 0u ? 0.5 : 1.0), semi ? 1.0 : 0.0);\n"
+    "    o_color = vec4(c * covered, semi || sharp ? 0.0 : 1.0);\n"
+    "    o_factor = vec4(vec3(!semi ? 1.0 - covered : blend == 0u ? 0.5 : 1.0), semi ? 1.0 : 0.0);\n"
     "}\n";
 
 static const char* const SCREEN_VS =

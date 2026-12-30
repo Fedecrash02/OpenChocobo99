@@ -524,7 +524,7 @@ void ps1_spu_vblank(void) {
     const uint32_t count = spu.out_count;
     spu.out_count = 0;
     const int32_t queued = platform_audio_queued();
-    if (queued < 0 || count == 0) return;
+    if (queued < 0 || count == 0 || ps1_gpu_loading_removed()) return;      /* faster than the sound: silence */
 
     const double err = ((double)queued - PLATFORM_AUDIO_TARGET) / PLATFORM_AUDIO_TARGET;
     if (err > 0.4 || err < -0.4) bending = true;

@@ -13,7 +13,15 @@
 #include <stdint.h>
 #include "ps1_hw.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern bool ps1_subpixel_on;
+
+/* The most that the corner of a sprite can be from where the game puts it, in pixels. */
+#define PS1_SPRITE_ROUNDING 6.0f
+
 void ps1_subpixel_enable(bool on);
 
 /* Two sets of memory: 1 while ps1_fps60.c draws the image between two steps. */
@@ -31,7 +39,20 @@ void ps1_subpixel_from_gte(uint32_t reg, uint32_t gte, uint32_t value);
 void ps1_subpixel_to_gte(uint32_t reg, uint32_t gte, uint32_t value);
 void ps1_subpixel_store_gte(uint32_t gte, uint32_t addr, uint32_t value);
 
+/* Sprites of a race: the game puts together their parts with whole numbers, and far away, where
+ * they are a few pixels tall, they lose their shape. Hooks in func_80029C1C, before a sprite is
+ * drawn: its position in the space of the camera (x, y, z), and what the view adds to z followed
+ * by its focal length; and in func_800291E4, for each part: its packet, the part, the sprite and
+ * how it is drawn (scale x and y, position, angle). */
+void ps1_subpixel_sprite_at(uint32_t position, uint32_t view);
+void ps1_subpixel_sprite(uint32_t packet, uint32_t part, uint32_t sprite, uint32_t how);
+void ps1_subpixel_sprite_done(void);
+
 /* Exact coordinates of the vertex whose word is at addr, NULL if unknown. */
 const ps1_precise_t *ps1_subpixel_find(uint32_t addr, uint32_t value);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
