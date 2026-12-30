@@ -1,6 +1,27 @@
-# OpenChocobo99
+<h1 align="center">OpenChocobo99</h1>
 
-<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+<p align="center">
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Fedecrash02/OpenChocobo99?label=release&amp;color=orange"></a>
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Fedecrash02/OpenChocobo99/total?label=downloads&amp;color=brightgreen"></a>
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Fedecrash02/OpenChocobo99?style=flat&amp;label=stars&amp;color=blue"></a>
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/releases/latest"><img alt="Windows 10 and 11, 64-bit" src="https://img.shields.io/badge/Windows%2010%20%7C%2011-64--bit-brightgreen"></a>
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Fedecrash02/OpenChocobo99?label=last%20commit&amp;color=brightgreen"></a>
+</p>
+
+<p align="center"><b>The 1999 race, now native on your PC.</b></p>
+
+<p align="center">
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/releases/latest">Download for Windows</a> ·
+  <a href="#quick-start-pre-built-release">Installation</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="https://github.com/Fedecrash02/OpenChocobo99/issues">Report a bug</a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
 
 An unofficial native port of *Chocobo Racing* (PlayStation, USA, SLUS-008.44) to Windows.
 The program of the game is translated to C++ from your own disc (static recompilation);
