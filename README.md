@@ -8,8 +8,6 @@
   <a href="https://github.com/Fedecrash02/OpenChocobo99/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Fedecrash02/OpenChocobo99?label=last%20commit&amp;color=brightgreen"></a>
 </p>
 
-<p align="center"><b>The 1999 race, now native on your PC.</b></p>
-
 <p align="center">
   <a href="https://github.com/Fedecrash02/OpenChocobo99/releases/latest">Download for Windows</a> ·
   <a href="#quick-start-pre-built-release">Installation</a> ·
